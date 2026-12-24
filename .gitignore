@@ -21,3 +21,6 @@ build/
 *.so
 *.dylib
 *.exe
+
+tuckline-*.zip
+tuckline-*/

@@ -4,9 +4,11 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {tr} from './text.js';
+import {houses} from './houses.js';
 import {clamp,mix,smooth,rng,hash,noise,makeTrack,ST,PRE} from './track.js';
 
 /* Uniforms partagés par tous les matériaux : temps, soleil en repère caméra, brume */
+export const NI={value:0};
 export const U={uT:{value:0},uSunV:{value:new T.Vector3(0,1,0)},uFogC:{value:new T.Color},uFogS:{value:new T.Color},uFogD:{value:.001},uCam:{value:new T.Vector3},uLod:{value:80},uSunC:{value:new T.Color},
  tNoise:{value:null},tGrass:{value:null},tDirt:{value:null},tRock:{value:null},tRockN:{value:null},gA:{value:new T.Color},gB:{value:new T.Color},gD:{value:new T.Color},gR:{value:new T.Color},gF:{value:new T.Color},gSnow:{value:new T.Vector2(1e5,1)},tAsph:{value:null},tAsphN:{value:null},tWear:{value:null}};
 const FOGP=`varying vec3 vFP;uniform vec3 uSunV,uFogC,uFogS,uSunC;uniform float uFogD,uT;
@@ -80,8 +82,8 @@ export function setTier(n){tier=n;const q=TIERS[n];ratio=Math.min(devicePixelRat
 
 export async function load(cb){
  ren=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:false,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.toneMapping=T.NoToneMapping;
- const L=new T.TextureLoader,an=Math.min(8,ren.capabilities.getMaxAnisotropy()),raw=['grass.jpg','dirt.jpg','noise.png','wear.jpg','asphalt_n.jpg','rock_n.jpg','stone_n.jpg','tile_n.jpg','c_hatch_m.png','c_van_m.png'];
- const F=['grass.jpg','dirt.jpg','noise.png','rock.jpg','rock_n.jpg','asphalt.jpg','asphalt_n.jpg','wear.jpg','stone.jpg','stone_n.jpg','tile.jpg','tile_n.jpg','plaster.jpg','l_fir.png','l_larch.png','l_aspen.png','l_oak.png','l_olive.png','b_pine.jpg','b_oak.jpg','b_birch.jpg','t_grass.png','t_dry.png','t_lav.png','c_hatch.png','c_van.png','c_hatch_m.png','c_van_m.png'];
+ const L=new T.TextureLoader,an=Math.min(8,ren.capabilities.getMaxAnisotropy()),raw=['grass.jpg','dirt.jpg','noise.png','wear.jpg','asphalt_n.jpg','rock_n.jpg','stone_n.jpg','tile_n.jpg',...['hatch','suv','van'].flatMap(k=>[`c_${k}_m.png`,`c_${k}_b.jpg`]),'wood_n.jpg','slate_n.jpg','plaster_n.jpg'];
+ const F=['grass.jpg','dirt.jpg','noise.png','rock.jpg','rock_n.jpg','asphalt.jpg','asphalt_n.jpg','wear.jpg','stone.jpg','stone_n.jpg','tile.jpg','tile_n.jpg','plaster.jpg','l_fir.png','l_larch.png','l_aspen.png','l_oak.png','l_olive.png','b_pine.jpg','b_oak.jpg','b_birch.jpg','t_grass.png','t_dry.png','t_lav.png','c_hatch.jpg','c_suv.jpg','c_van.jpg','wood.jpg','slate.jpg',...['hatch','suv','van'].flatMap(k=>[`c_${k}_m.png`,`c_${k}_b.jpg`]),'wood_n.jpg','slate_n.jpg','plaster_n.jpg'];
  let done=0;const tick=()=>cb(++done/(F.length+2));
  const[md]=await Promise.all([fetch('./a/models.json').then(r=>{if(!r.ok)throw Error('models '+r.status);return r.json()}).then(j=>{tick();return j}),...F.map(async f=>{const t=await L.loadAsync('./a/'+f);t.colorSpace=raw.includes(f)?T.NoColorSpace:T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=an;if(f[0]==='c')t.flipY=false;if(/^[lt]_/.test(f))t.wrapS=t.wrapT=T.ClampToEdgeWrapping;tex[f.split('.')[0]]=t;tick()})]);
  tex.tile.flipY=true;
@@ -136,15 +138,13 @@ const tint=(g,c)=>{const q=new T.Color(c),n=g.attributes.position.count,a=new Fl
 let PR={};
 function makeProps(){
  wallM=P(std({map:tex.stone,normalMap:tex.stone_n,normalScale:new T.Vector2(1.3,1.3),roughness:.95}));
- const mPl=P(std({map:tex.plaster,roughness:.95})),mTi=P(std({map:tex.tile,normalMap:tex.tile_n,normalScale:new T.Vector2(1.2,1.2),roughness:.85})),mSt=wallM,mV=P(std({vertexColors:true,roughness:.6}));
- const gab=(w,h,z)=>{const s=new T.Shape([new T.Vector2(-w/2,0),new T.Vector2(w/2,0),new T.Vector2(0,h)]);const g=new T.ShapeGeometry(s);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*.5,u.getY(i)*.5+.1);g.translate(0,0,z);return g};
- const W=7,H=5.4,Lz=10,rh=1.9,g2=gab(W,rh,0).rotateY(Math.PI).translate(0,H-2.4,-Lz/2);const walls=join([uvBox(W,H,Lz).translate(0,H/2-2.4,0),gab(W,rh,Lz/2).translate(0,H-2.4,0),g2]);
- const slope=Math.atan(rh/(W/2)),sl=Math.hypot(rh,W/2)+.55,ro=[-1,1].map(s=>{const g=new T.BoxGeometry(sl,.16,Lz+1),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getZ(i)*.5,-s*p.getX(i)*.5);return g.translate(s*(sl/2),0,0).rotateZ(-s*slope).translate(0,H-2.4+rh+.06,0)});
- const det=[],bx=(x,y,z,a,b,c,q)=>det.push(tint(new T.BoxGeometry(x,y,z).translate(a,b,c),q));
- for(const s of[-1,1])for(const z of[-3.2,0,3.2])for(const y of[.5,2.0]){if(y<1&&z===0&&s>0){bx(.1,2.1,1.05,s*(W/2+.01),-.9+.55,z,'#4a2f1d');continue}bx(.06,1.15,.86,s*(W/2+.005),y,z,'#10171c');bx(.10,1.25,.07,s*(W/2+.02),y,z,'#d8d2c4');bx(.16,.09,1.1,s*(W/2+.06),y-.63,z,'#a59a88');for(const q of[-1,1])bx(.07,1.2,.46,s*(W/2+.05),y,z+q*.68,'#5d7f8c')}
- for(const s of[-1,1]){bx(.9,1.15,.06,0,1.6,s*(Lz/2+.005),'#10171c');for(const q of[-1,1])bx(.46,1.2,.07,q*.68,1.6,s*(Lz/2+.04),'#5d7f8c')}bx(.16,.16,Lz+1.1,0,H-2.4+rh+.14,0,'#8a4c34');
- const ch=uvBox(.8,1.5,.8).translate(1.5,H-2.4+rh-.1,2.4);
- PR.house=[[walls,mPl],[join(ro),mTi],[join(det),mV],[ch,mSt]];PR.houseS=[[walls,mSt],...PR.house.slice(1)];
+ const mV=P(std({vertexColors:true,roughness:.6}));
+ /* murs salis : pied humide, coulures sous le toit */
+ const WX={vp:'varying vec3 vO;',v:[['#include <begin_vertex>','#include <begin_vertex>\nvO=position;']],fp:'varying vec3 vO;uniform sampler2D tNoise;',f:[['#include <map_fragment>',`#include <map_fragment>
+  {float a=texture2D(tNoise,vec2(vO.x+vO.z,vO.y*.12)*.21).r,b=texture2D(tNoise,(vO.xy+vO.zz)*.045).r;diffuseColor.rgb*=.80+.40*b;diffuseColor.rgb*=1.-.42*smoothstep(1.3,-.3,vO.y-b*1.2);diffuseColor.rgb*=1.-.22*smoothstep(.45,.75,a)*smoothstep(1.,4.,vO.y);}`]]};
+ const nm=(k,n,r,o)=>P(std({map:tex[k],normalMap:tex[k+'_n'],normalScale:new T.Vector2(n,n),roughness:r}),o),gm=new T.MeshPhysicalMaterial({color:'#0a0e12',roughness:.05,metalness:.25,envMapIntensity:1.5,vertexColors:true});
+ Object.assign(PR,houses({plaster:nm('plaster',.8,.95,WX),stone:nm('stone',1.3,.95,WX),wood:nm('wood',1,.8,WX),tile:nm('tile',1.2,.85),slate:nm('slate',1.2,.8),det:mV,
+  glass:P(gm,{u:{uNi:NI},fp:'uniform float uNi;',f:[['#include <color_fragment>',''],['#include <emissivemap_fragment>','totalEmissiveRadiance+=uNi*step(.42,vColor.r)*vec3(3.4,1.9,.75)*(.6+.6*fract(vColor.r*7.));']]})}));
  const cy=(a,b,h,y,c)=>tint(new T.CylinderGeometry(a,b,h,20).translate(0,y,0),c);
  PR.post=[[join([cy(.065,.07,.95,.47,'#d9d7d0'),cy(.0665,.0665,.17,.76,'#a3150e'),tint(new T.SphereGeometry(.065,16,8,0,7,0,1.57).translate(0,.945,0),'#d9d7d0')]),mV]];
  const arch=new T.Shape;arch.moveTo(-.26,0);arch.lineTo(.26,0);arch.lineTo(.26,.5);arch.absarc(0,.5,.26,0,Math.PI);const e1=new T.ExtrudeGeometry(arch,{depth:.2,bevelSize:.02,bevelThickness:.02,bevelSegments:2,curveSegments:20}).translate(0,0,-.1);{const p=e1.attributes.position,a=new Float32Array(p.count*3),w=new T.Color('#d3cfc4'),y=new T.Color('#c98f08');for(let i=0;i<p.count;i+=3){const my=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,c=my>.5?y:w;for(let j=0;j<3;j++)a.set([c.r,c.g,c.b],(i+j)*3)}e1.setAttribute('color',new T.BufferAttribute(a,3))}
@@ -166,9 +166,11 @@ export function build(road){
  col(u.z.value,H.zen);col(u.h.value,H.hor);col(u.sc.value,H.sun);col(u.cc.value,H.cloud);col(u.cs.value,H.shade);col(u.g.value,H.bounce);u.s.value.set(...R.sun);u.cov.value=H.cov;u.night.value=R.night?1:0;
  col(U.uFogC.value,H.fog);col(U.uFogS.value,H.fogS);U.uFogD.value=H.dens;col(U.uSunC.value,H.light);for(const[k,c]of Object.entries({gA:H.gA,gB:H.gB,gD:H.gD,gR:H.gR,gF:H.gF}))col(U[k].value,c);U.gSnow.value.set(trk.y[60]+H.snow,60);
  sun.color.setRGB(...H.light.map(x=>x/Math.max(...H.light)));sun.intensity=Math.max(...H.light);lamp.intensity=R.night?170:0;spots.forEach(p=>p.intensity=0);bakeEnv();fin.uniforms.ex.value=H.ex;bloom.strength=R.night?.35:.13;
+ /* maisons : on aplanit d'abord leur terrain */
+ const lots=[],hr=rng(R.seed+31);for(let s=150;s<R.len-40;s+=mix(230,400,hr()))for(let j=0;j<3;j++){const S=s+j*24,sg=j%2?1:-1,k=R.houses[hr()*R.houses.length|0];trk.pos(S,sg*mix(19.5,24,hr()),v);if(Math.abs(trk.foot(v.x,v.z)[1])<18||lots.some(l=>Math.hypot(l.x-v.x,l.z-v.z)<21))continue;const th=trk.at(trk.th,S);lots.push({k,s:S,x:v.x,z:v.z,y:trk.at(trk.y,S)+clamp(trk.raw(v.x,v.z)-trk.at(trk.y,S),-.5,1.5),r0:9.5,r1:27,ry:Math.atan2(-sg*Math.cos(th),-sg*Math.sin(th))+(hr()-.5)*.5-(k==='mas'&&hr()<.6?Math.PI/2:0),c:mix(.82,1.04,hr())})}trk.pads=lots;
  /* trames des arbres, d'abord : elles assombrissent le sol à leur pied */
  list=[];const occ=new Map,ck=(x,z)=>Math.round(x/4)+','+Math.round(z/4);
- const plant=(sp,x,z,s,k=1)=>{const S=SP[sp],vr=S.v[r()*S.v.length|0],h=mix(S.h[0],S.h[1],r()**1.3)*k;list.push({v:vr,x,z,y:trk.ground(x,z)-.12,s,h,ry:r()*6.3,c:mix(.78,1.12,r()),w:mix(.92,1.06,r())});if(sp!=='bush')for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const q=ck(x+a*4,z+b*4);occ.set(q,(occ.get(q)||0)+(a||b?.10:.24))}};
+ const plant=(sp,x,z,s,k=1)=>{if(lots.some(l=>Math.hypot(l.x-x,l.z-z)<(sp==='bush'?10.5:12.5)))return;const S=SP[sp],vr=S.v[r()*S.v.length|0],h=mix(S.h[0],S.h[1],r()**1.3)*k;list.push({v:vr,x,z,y:trk.ground(x,z)-.12,s,h,ry:r()*6.3,c:mix(.78,1.12,r()),w:mix(.92,1.06,r())});if(sp!=='bush')for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const q=ck(x+a*4,z+b*4);occ.set(q,(occ.get(q)||0)+(a||b?.10:.24))}};
  for(let s=-100;s<R.len+400;s+=R.step){const nr=r()<.42,sg=r()<.5?-1:1,d=sg*(nr?mix(11.5,24,r()):mix(20,190,r()**1.25));trk.pos(s+r()*2,d,v);const f=trk.foot(v.x,v.z);if(Math.abs(f[1])<11||f[0]>-14&&f[0]<14&&Math.abs(f[1])<17)continue;
   if(noise(v.x/60,v.z/60)+(nr?.05:0)>R.gap){plant(R.trees[r()*R.trees.length|0],v.x,v.z,s);if(r()<.5){v.x+=mix(-7,7,r());v.z+=mix(-7,7,r());if(Math.abs(trk.foot(v.x,v.z)[1])>12)plant(R.trees[r()*R.trees.length|0],v.x,v.z,s,.75)}}}
  for(let s=-80;s<R.len+120;s+=9){const d=(r()<.5?-1:1)*mix(9.8,22,r());trk.pos(s,d,v);if(Math.abs(trk.foot(v.x,v.z)[1])>9.4&&noise(v.x/30+9,v.z/30)>-.1)plant('bush',v.x,v.z,s)}
@@ -195,8 +197,8 @@ export function build(road){
  const bag={},add=(k,s,m,c)=>{(bag[k+'|'+Math.floor(s/300)]??=[]).push([m,c])};
  for(let s=-100;s<R.len+200;s+=12){const k=trk.at(trk.k,s);for(const sg of[-1,1])if(trk.side(s)*sg<=.25&&k*sg<-.004){trk.pos(s,sg*6.3,v);add('post',s,mx(v.x,v.y-.05,v.z,-trk.at(trk.th,s)))}}
  for(let s=0;s<=R.len;s+=200){trk.pos(s,6.35,v);add('borne',s,mx(v.x,v.y-.08,v.z,-trk.at(trk.th,s),1.25))}
- for(let s=-60;s<R.len+300;s+=7){const d=(r()<.5?-1:1)*mix(9.2,60,r()*r());trk.pos(s,d,v);if(Math.abs(trk.foot(v.x,v.z)[1])<9)continue;const q=mix(.25,1.5,r()**3);add('rock'+(r()*3|0),s,mx(v.x,trk.ground(v.x,v.z)-.12*q,v.z,r()*6,q,r()*.5))}
- for(let s=150;s<R.len;s+=mix(260,460,r()))for(let j=0;j<3;j++){const S=s+j*19,sg=j%2?1:-1;trk.pos(S,sg*mix(16,21,r()),v);if(Math.abs(trk.foot(v.x,v.z)[1])<14)continue;add(r()<.5?'house':'houseS',S,mx(v.x,trk.ground(v.x,v.z)+2.1,v.z,-trk.at(trk.th,S)+(r()-.5)*.3),new T.Color().setScalar(mix(.8,1.05,r())))}
+ for(let s=-60;s<R.len+300;s+=7){const d=(r()<.5?-1:1)*mix(9.2,60,r()*r());trk.pos(s,d,v);if(Math.abs(trk.foot(v.x,v.z)[1])<9||lots.some(l=>Math.hypot(l.x-v.x,l.z-v.z)<11))continue;const q=mix(.25,1.5,r()**3);add('rock'+(r()*3|0),s,mx(v.x,trk.ground(v.x,v.z)-.12*q,v.z,r()*6,q,r()*.5))}
+ for(const l of lots)add(l.k,l.s,mx(l.x,l.y+.10,l.z,l.ry),new T.Color().setScalar(l.c));
  world.userData.lamps=[];if(R.night)for(let s=6;s<R.len+40;s+=46){const sg=(s-6)/46%2?1:-1;trk.pos(s,sg*7.5,v);add('lamp',s,mx(v.x,v.y-.3,v.z,-trk.at(trk.th,s)+(sg>0?Math.PI:0)));trk.pos(s,sg*6.2,v);world.userData.lamps.push([s,v.x,v.y+4.6,v.z])}
  for(const b in bag){const k=b.split('|')[0];for(const[g,m]of PR[k]){const q=new T.InstancedMesh(g,m,bag[b].length);bag[b].forEach(([m4,c],i)=>{q.setMatrixAt(i,m4);if(c)q.setColorAt(i,c)});q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();world.add(q)}}
  /* arbres lointains */
@@ -214,7 +216,7 @@ function grass(s){const c0=Math.floor((s-9)/G8);if(grassAt===c0)return;const k=T
  for(let c=c0;c<c0+GN;c++){const o=gr[((c%GN)+GN)%GN];if(o.c===c&&o.w===world)continue;o.c=c;o.w=world;const r=rng(c*977+R.seed);for(const t in o.m)o.m[t].count=0;
   for(let i=0;i<GI*k;i++){const sg=r()<.5?-1:1;let d=6.35+r()**1.7*26,s=c*G8+r()*G8,t=R.tufts[r()*R.tufts.length|0],sc=mix(.35,.85,r());if(d<7.4)sc*=.55;
    if(R.lav&&d>9.5){d=9.8+Math.floor((d-9.5)/2.1)*2.1+r()*.35;t='t_lav';sc=mix(.75,1.0,r())}else if(t==='t_lav')t='t_dry';if(trk.side(s)*sg>.25&&d<7.6)continue;
-   trk.pos(s,sg*d,v);const f=trk.foot(v.x,v.z);if(Math.abs(f[1])<6.3)continue;if(!R.lav&&noise(v.x/9,v.z/9)<-.45)continue;const m=o.m[t],j=m.count++,ry=r()*6;const gy=Math.abs(f[1])<8.6?trk.at(trk.y,f[0])-mix(.03,.62,smooth(6.4,9.2,Math.abs(f[1]))):trk.ground(v.x,v.z);
+   trk.pos(s,sg*d,v);const f=trk.foot(v.x,v.z);if(Math.abs(f[1])<6.3||trk.pads.some(p=>Math.abs(p.x-v.x)<9&&Math.hypot(p.x-v.x,p.z-v.z)<6.6))continue;if(!R.lav&&noise(v.x/9,v.z/9)<-.45)continue;const m=o.m[t],j=m.count++,ry=r()*6;const gy=Math.abs(f[1])<8.6?trk.at(trk.y,f[0])-mix(.03,.62,smooth(6.4,9.2,Math.abs(f[1]))):trk.ground(v.x,v.z);
    Q.setFromEuler(E.set(0,ry,0));m.setMatrixAt(j,M4.compose(v.setY(gy-.03),Q,vS.set(sc*1.25,sc,sc*1.25)));const q=R.tuftC[t==='t_lav'?1:0],l=mix(.7,1.25,r());m.setColorAt(j,CC.setRGB(q[0]*l,q[1]*l,q[2]*l))}
   for(const t in o.m){o.m[t].instanceMatrix.needsUpdate=true;o.m[t].instanceColor.needsUpdate=true}}
  grassAt=c0}
@@ -246,7 +248,7 @@ export class Rider{constructor(kind){this.kind=kind;this.g=new T.Group;scene.add
  /* tenue : rouge pour toi, bleue pour l'adversaire */
  dye(blue=false){for(const[g,k]of[[this.body.geometry,this.kind],[this.helmet.geometry,'helmet_'+this.kind]]){const a=GM[k].attributes.color.array,o=g.attributes.color.array;for(let i=0;i<a.length;i+=3){const R=a[i],G=a[i+1],B=a[i+2],red=blue&&R>30&&R>G*2.6;o[i]=red?G*.7:R;o[i+1]=red?R*.36:G;o[i+2]=red?Math.min(255,R*.95):B}g.attributes.color.needsUpdate=true}this.uW.value.setRGB(...(blue?[.03,.20,.48]:[.55,.05,.03]))}
  hint0(k){return k.startsWith('ft')?V(0,1,0):V(0,0,-1)}
- set(k,a,b,h){const i=NAMES.indexOf(k),o=this.bones[i];o.position.copy(a);frame(b.clone().sub(a),h,o.quaternion).multiply(this.rest[k])}
+ set(k,a,b,h){(this.seg??={})[k]=[a.clone(),b.clone()];const i=NAMES.indexOf(k),o=this.bones[i];o.position.copy(a);frame(b.clone().sub(a),h,o.quaternion).multiply(this.rest[k])}
  ik(a,b,l1,l2,pole){const d=b.clone().sub(a);let L=d.length();const m=(l1+l2)*.998;if(L>m){d.multiplyScalar(m/L);L=m;b.copy(a).add(d)}d.normalize();const c=clamp((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1),p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();return a.clone().addScaledVector(d,l1*c).addScaledVector(p,l1*Math.sqrt(1-c*c))}
  pose(dt,{crouch,beta=0,lean,speed,look=0,push=0,brake=0,rough=0,air=0,fall=0}){this.t+=dt;const j=this.j,H=true,e=1-Math.exp(-dt*8),t=this.t;
   /* flexion : ressort peu amorti, le corps se tasse et se relève au lieu de se figer */
@@ -254,7 +256,7 @@ export class Rider{constructor(kind){this.kind=kind;this.g=new T.Group;scene.add
   const lr=dt>0?(lean-this.ln)/dt:0;this.lr+=(clamp(lr,-4,4)-this.lr)*e;this.ln=lean;this.ar+=(air-this.ar)*e;this.lk+=(look-this.lk)*(1-Math.exp(-dt*4));
   this.pw+=((push>0?1:0)-this.pw)*(1-Math.exp(-dt*9));this.bw+=((brake?1:0)-this.bw)*(1-Math.exp(-dt*7));
   const s=clamp(Math.abs(beta)/1.25,0,1.1),K=this.pw*(1-s),BR=this.bw*(1-s)*(1-K),c=clamp(this.cr*(1-s*.7)*(1-K)*(1-.6*BR),-.1,1.15),bob=Math.sin(t*2.1)*.006*(speed<2?1:.4)+this.bump;
-  const yw=-beta*1.06,C=Math.cos(yw),S=Math.sin(yw),ro=(x,y,z)=>V(x*C+z*S,y,-x*S+z*C),roll=clamp(lean*.55,-.34,.34)*(1-.55*s);this.board.rotation.set(0,yw,0);this.uR.value=roll*C;const deck=.1235;
+  const yw=-beta*1.06,C=Math.cos(yw),S=Math.sin(yw),ro=(x,y,z)=>V(x*C+z*S,y,-x*S+z*C),roll=clamp(lean*.55,-.34,.34)*(1-.55*s);this.board.position.set(0,0,0);this.board.rotation.set(0,yw,0);this.uR.value=roll*C;const deck=.1235;
   /* carving : les hanches plongent dans le virage, le buste reste plus droit ; côté talons on s'assoit, côté pointes on se cambre */
   const al=lean*.92*(1-.35*s),lx=Math.sin(al),ly=Math.cos(al),inc=p=>V(p.x*ly+(p.y-deck)*lx,(p.y-deck)*ly-p.x*lx+deck,p.z),carve=Math.abs(lean),heel=clamp(-lean*2,0,1)*(1-s),toe=clamp(lean*2,0,1)*(1-s),un=clamp(Math.abs(this.lr)*.05,0,.09);
   const l1=j.thR[0].distanceTo(j.shR[0]),l2=j.shR[0].distanceTo(j.shR[1]),leg=l1+l2,ank=j.shR[1].y,w=H?.255:.17,ft=deck+ank-(H?.004:.006);
@@ -280,18 +282,28 @@ export class Rider{constructor(kind){this.kind=kind;this.g=new T.Group;scene.add
   /* la queue de cheval pend, flotte avec la vitesse et part à l'opposé des virages */
   if(this.hair){for(let i=0,n=Math.max(1,Math.ceil(dt/.012)),q=dt/n;i<n;i++){const w=clamp(speed/24,0,1),X=-(w*1.05+Math.sin(t*13)*.07*w)+.45*c,Z=-lean*.5-this.lr*.10+Math.sin(t*8.3)*.10*w;this.hvx+=(75*(X-this.hx)-9*this.hvx)*q;this.hx+=this.hvx*q;this.hvz+=(75*(Z-this.hz)-8*this.hvz)*q;this.hz+=this.hvz*q}this.hair.rotation.set(this.hx,0,this.hz)}
   this.fall=fall}
+ /* pose lue sur le pantin de la chute */
+ rag(f){const p=f.p,v=n=>V(p[n].x,p[n].y,p[n].z),sub=(a,b)=>v(a).sub(v(b)),pu=sub('che','pel').normalize(),pf=pu.clone().cross(sub('hiR','hiL')).normalize(),cu=sub('nec','che').normalize(),cf=cu.clone().cross(sub('shR','shL')).normalize(),pel=v('pel');
+  this.set('pelvis',pel,pel.clone().add(pu),pf);this.set('chest',v('che'),v('che').add(cu),cf);this.set('head',v('nec'),v('top'),cf);
+  for(const q of['R','L']){const k=v('kn'+q),bend=k.clone().sub(v('hi'+q).add(v('an'+q)).multiplyScalar(.5)),h=bend.lengthSq()>.0009?bend:pf;this.set('th'+q,v('hi'+q),k,h);this.set('sh'+q,k,v('an'+q),h);const a=v('an'+q),d=v('to'+q).sub(a).normalize(),base=a.clone().addScaledVector(d,.02);this.set('ft'+q,base,base.clone().add(d),k.clone().sub(a));
+   const e=v('el'+q),w=v('wr'+q);this.set('ua'+q,v('sh'+q),e,cf);this.set('fa'+q,e,w,cf);this.set('ha'+q,w,w.clone().add(w.clone().sub(e)),cf)}
+  this.uR.value=0;const b=f.b;this.board.position.set(b.x,b.y-.055,b.z);this.board.rotation.set(b.rx,b.ry,b.rz,'YXZ');if(this.hair)this.hair.rotation.x+=(-f.speed*.05-this.hair.rotation.x)*.1}
+ snap(){this.sn=this.bones.concat(this.board).map(b=>[b.position.clone(),b.quaternion.clone()])}
+ /* du sol à la planche : k va de 0 (couché) à 1 (debout) */
+ rise(k){const L=this.bones.concat(this.board);L.forEach((b,i)=>{const bd=i===L.length-1,w=bd?smooth(0,.45,k):smooth(.05,1,k),[p,q]=this.sn[i];b.position.lerpVectors(p,b.position,w);if(bd)b.position.y+=Math.sin(Math.min(1,k*2.2)*3.14)*.10;const t=b.quaternion.clone();b.quaternion.slerpQuaternions(q,t,w)})}
  place(trk,s,d,psi=0){trk.pos(s,d,this.g.position);this.g.position.y+=.045-Math.min(.075,Math.abs(d)*.0085);this.g.rotation.set(0,0,0);E.set(-Math.atan(trk.at(trk.g,s)*Math.cos(psi)),-trk.at(trk.th,s)-psi,0,'YXZ');this.g.quaternion.setFromEuler(E);if(this.fall){this.g.quaternion.multiply(qa.setFromAxisAngle(vS.set(.75,0,-.66).normalize(),this.fall));this.g.position.y+=Math.sin(Math.min(Math.PI,this.fall/2))*.55}}}
 
 /* ---- moutons et voitures ---- */
 export function makeSheep(i){const g=GM['sheep'+(i%3?1:0)],o=new T.Group;mSheep??=vcm({roughness:.95});const b=new T.Mesh(g,mSheep);b.castShadow=b.receiveShadow=true;o.add(b);if(!wool[i%3?1:0]){const n=furs.length;wool[i%3?1:0]=furLayers(m=>new T.Mesh(g,m),.05,64).filter((_,k)=>k%2);furs.length=n}for(const l of wool[i%3?1:0])o.add(new T.Mesh(g,l.material));return o}
 let mSheep;const wool=[];
-const PAINT=[[.46,.03,.02],[.03,.10,.24],[.42,.43,.44],[.70,.70,.68],[.03,.035,.04],[.10,.16,.12],[.50,.30,.05]];
-export function makeCar(i){const van=i%3===2,k=van?'van':'hatch',c=PAINT[van?3:i%7],o=new T.Group;o.rotation.order='YXZ';
- const m=P(new T.MeshPhysicalMaterial({map:tex['c_'+k],roughnessMap:tex['c_'+k+'_m'],clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.1}),{u:{uP:{value:new T.Color(...c)}},fp:'uniform vec3 uP;',f:[['#include <color_fragment>','float pm=texture2D(roughnessMap,vMapUv).r;diffuseColor.rgb=mix(diffuseColor.rgb,uP,smoothstep(.4,.6,pm));'],['#include <roughnessmap_fragment>','vec3 rq=texture2D(roughnessMap,vMapUv).rgb;float roughnessFactor=rq.g;'],['#include <metalnessmap_fragment>','float metalnessFactor=smoothstep(.4,.6,rq.r)*.25;'],['#include <emissivemap_fragment>','totalEmissiveRadiance+=uNi*(step(.09,diffuseColor.b)*step(rq.g,.16)*step(rq.r,.4)*vec3(9.,8.6,7.4)+step(.10,diffuseColor.r)*step(diffuseColor.g,.05)*step(rq.r,.4)*vec3(2.2,.05,.03));']]});
- const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.uniforms.uNi=NI;s.fragmentShader='uniform float uNi;\n'+s.fragmentShader};
- const b=new T.Mesh(GM[k],m);b.castShadow=b.receiveShadow=true;o.add(b);mWheel??=vcm({metalness:0});const wz=van?[-1.5,1.42]:[-1.27,1.22],R=van?.335:.315,X=van?.80:.73;o.userData.w=[];for(const z of wz)for(const s of[-1,1]){const w=new T.Mesh(GM.wheel,mWheel);w.position.set(s*X,R,z);w.scale.setScalar(R/.322);if(s<0)w.scale.x*=-1;w.castShadow=false;w.receiveShadow=true;o.add(w);o.userData.w.push(w)}
+const PAINT={hatch:[[.40,.018,.015],[.62,.62,.60],[.02,.07,.20],[.42,.20,.02]],suv:[[.035,.045,.05],[.30,.31,.32],[.05,.10,.08]],van:[[.68,.68,.66],[.10,.20,.34]]},KIND=['hatch','suv','van','hatch','suv','hatch','van'],GEAR={hatch:[-1.28,1.25,.325,.775],suv:[-1.40,1.36,.372,.815],van:[-1.62,1.55,.350,.855]},seen={};
+export function makeCar(i){const k=KIND[i%7],n=seen[k]=(seen[k]??-1)+1,c=PAINT[k][n%PAINT[k].length],o=new T.Group;o.rotation.order='YXZ';o.userData.van=k==='van';
+ const m=P(new T.MeshPhysicalMaterial({map:tex['c_'+k],roughnessMap:tex['c_'+k+'_m'],bumpMap:tex['c_'+k+'_b'],bumpScale:.7,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.15}),{u:{uP:{value:new T.Color(...c)},uNi:NI},fp:'uniform vec3 uP;uniform float uNi;',f:[
+  ['#include <color_fragment>','vec4 cm=texture2D(roughnessMap,vMapUv);diffuseColor.rgb=mix(diffuseColor.rgb,uP*diffuseColor.rgb,smoothstep(.35,.65,cm.r));'],['#include <roughnessmap_fragment>','float roughnessFactor=cm.g;'],['#include <metalnessmap_fragment>','float metalnessFactor=smoothstep(.35,.65,cm.r)*.30;'],
+  ['#include <emissivemap_fragment>','totalEmissiveRadiance+=smoothstep(.75,.95,cm.b)*vec3(1.,.97,.88)*mix(1.6,11.,uNi)+smoothstep(.3,.45,cm.b)*(1.-smoothstep(.55,.7,cm.b))*vec3(1.,.02,.01)*mix(.22,2.6,uNi);']]});
+ const b=new T.Mesh(GM[k],m);b.castShadow=b.receiveShadow=true;o.add(b);mWheel??=vcm({metalness:.15});const[z0,z1,R,X]=GEAR[k];o.userData.R=R;o.userData.w=[];for(const z of[z0,z1])for(const s of[-1,1]){const w=new T.Mesh(GM.wheel,mWheel);w.position.set(s*X,R,z);w.scale.setScalar(R/.324);if(s<0)w.scale.x*=-1;w.receiveShadow=true;o.add(w);o.userData.w.push(w)}
  scene.add(o);return o}
-let mWheel;export const NI={value:0};
+let mWheel;
 
 /* fumée de gomme et traces */
 const sm=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),r=rng(3);for(let i=0;i<60;i++){const a=r()*7,d=r()*24,q=14+r()*22,X=64+Math.cos(a)*d,Y=64+Math.sin(a)*d,g=x.createRadialGradient(X,Y,0,X,Y,q);g.addColorStop(0,'rgba(255,255,255,.10)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)}return new T.CanvasTexture(c)})();
