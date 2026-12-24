@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tuckline</title>
+<meta name="claude:search" content="Tuckline, a realistic 3D downhill longboarding game in the browser, with keyboard or touch controls. Ride down three mountain passes (autumn larches, lavender, moonlight), dodge cars and sheep, slide through bends and race a rival skater. Choose a man or a woman as your rider. In English and French. Jeu de descente en longboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#1d2226;--paper:#fffaf0;--jaune:#ffc928;--rouge:#d8342b}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#37505c;color:var(--paper);font:500 16px/1.4 Overpass,"Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--jaune);outline-offset:3px}[hidden]{display:none!important}
+.hud{position:fixed;text-shadow:0 1px 3px #0009;font-variant-numeric:tabular-nums;pointer-events:none;transition:opacity .3s}
+body:not(.play) .hud{opacity:0}
+/* le compteur est une borne kilométrique */
+#borne{left:20px;bottom:20px;width:124px;height:142px;border-radius:62px 62px 8px 8px;overflow:hidden;background:var(--paper);color:var(--ink);text-align:center;text-shadow:none;box-shadow:0 6px 0 #0003}
+#borne i{display:grid;place-items:end center;height:52px;padding-bottom:5px;background:var(--jaune);font:700 17px/1 Overpass,sans-serif}
+#borne b{display:block;font-size:54px;font-weight:900;line-height:1;margin-top:13px;letter-spacing:-.03em}#borne span{font-weight:700;font-size:14px}
+#score{right:20px;bottom:20px;text-align:right}#score b{display:block;font-size:38px;font-weight:900;line-height:1}#mult{font-size:22px;font-weight:900;color:var(--jaune)}
+#time{left:20px;top:18px;font-size:30px;font-weight:900;line-height:1}#gap{display:block;font-size:16px;font-weight:700;margin-top:6px}
+#map{right:16px;top:14px;width:120px;height:160px}
+#pop{left:0;right:0;top:22%;text-align:center;opacity:0;font-size:clamp(30px,6vw,60px);font-weight:900;line-height:1.05}#pop small{display:block;font-size:18px;font-weight:700}
+#pop.on{animation:pop 1.3s both}@keyframes pop{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.06)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-20px)}}
+.panel{position:fixed;inset:0;padding:clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:20px;overflow:auto;text-shadow:0 1px 4px #0007}
+#menu{background:linear-gradient(90deg,#12202ab0,#12202a30 60%,#0000)}
+h1{margin:0;font-size:clamp(64px,13vw,150px);font-weight:900;line-height:.9;letter-spacing:-.05em}
+#menu>div:first-child>p{margin:12px 0 0;font-size:20px;font-weight:700;max-width:26ch}
+#who{display:inline-flex;background:var(--paper);border-radius:10px;padding:4px;margin-bottom:12px;text-shadow:none}#who button{color:var(--ink);font-weight:900;padding:5px 18px;border-radius:7px;line-height:1.1;text-align:left}#who small{display:block;font-weight:500;font-size:14px}#who button[aria-pressed=true]{background:var(--jaune)}
+#roads{display:flex;gap:12px;flex-wrap:wrap}
+#roads button{display:flex;align-items:center;gap:12px;width:228px;padding:10px 14px;border-radius:10px;background:var(--paper);color:var(--ink);text-align:left;text-shadow:none;font-weight:900;line-height:1.15}
+#roads button[aria-pressed=true]{background:var(--jaune)}#roads small{display:block;font-weight:500;font-size:14px;margin-top:3px}#roads svg{flex:none;width:34px;height:58px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.go{background:var(--rouge);color:#fff;font-size:22px;font-weight:900;padding:12px 34px;border-radius:10px;text-shadow:none}.go:hover{background:#ee473d}
+.alt{border:2px solid var(--paper);border-radius:10px;padding:8px 18px;font-weight:700;background:#12202a66}
+#keys{margin:16px 0 0;font-size:15px}kbd{font:700 14px/1 Overpass,sans-serif;display:inline-block;background:var(--paper);color:var(--ink);border-radius:5px;padding:5px 8px 3px;text-shadow:none}
+#pause,#end{background:#12202ac4;justify-content:center;gap:14px}h2{margin:0;font-size:clamp(40px,8vw,84px);font-weight:900;line-height:1;letter-spacing:-.03em}
+#stats{display:flex;flex-wrap:wrap;gap:14px 40px;margin:8px 0;font-size:16px}#stats b{display:block;font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+#touch{position:fixed;inset:auto 0 0;height:0;display:none}body.play.touch #touch{display:block}
+#touch button{position:fixed;bottom:178px;width:72px;height:72px;border-radius:50%;background:#12202a88;border:2px solid var(--paper);font-weight:700;font-size:14px;touch-action:none}
+#touch button.on{background:var(--jaune);color:var(--ink)}#tl{left:16px}#tr{left:98px}#ts{right:16px}#tu{right:98px}#tp{right:16px;bottom:262px!important;height:48px!important}
+#wait{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:var(--paper);color:var(--ink);font-weight:700;padding:10px 20px;border-radius:10px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#37505c;font-size:22px;font-weight:700;text-align:center;padding:24px}
+@media(max-width:640px){#menu{background:linear-gradient(#12202ad0,#12202a40 34%,#12202a00 45%,#12202a70)}#roads button{width:100%;padding:5px 14px}#roads svg{height:42px}#keys{display:none}#map{width:90px;height:120px}#borne{transform:scale(.8);transform-origin:0 100%}}
+@media(max-height:560px){h1{font-size:60px}#keys{display:none}}
+@media(prefers-reduced-motion:reduce){#pop.on{animation-timing-function:step-end}}
+</style></head><body>
+<canvas id="c" aria-label="Descente en longboard"></canvas>
+<div id="time" class="hud"><span id="clk">0:00.0</span><span id="gap"></span></div>
+<canvas id="map" class="hud" width="240" height="320"></canvas>
+<div id="borne" class="hud"><i id="km">D 117</i><b id="kmh">0</b><span>km/h</span></div>
+<div id="score" class="hud"><span id="mult"></span><b id="pts">0</b></div>
+<div id="pop" class="hud" aria-live="polite"></div>
+<div id="touch"><button id="tl">Gauche</button><button id="tr">Droite</button><button id="tu">Schuss</button><button id="ts">Glisse</button><button id="tp">Pause</button></div>
+<div id="menu" class="panel" hidden><div><h1>Tuckline</h1><p>Trois cols, une planche, et <span id="rival">Léna</span> qui veut arriver avant toi.</p></div>
+<div><div id="who" role="group" aria-label="Ton personnage"><button data-w="0">Hugo<small>Homme</small></button><button data-w="1">Léna<small>Femme</small></button></div><div id="roads" role="group" aria-label="Choix de la route"></div>
+<div class="row"><button class="go" id="go">Partir</button><button class="alt" id="traf"></button><button class="alt" id="snd"></button><button class="alt" id="qual"></button><button class="alt" id="lang"></button><button class="alt" id="full">Plein écran</button></div>
+<p id="keys"><kbd>←</kbd> <kbd>→</kbd> tourner &nbsp; <kbd>↑</kbd> schuss &nbsp; <kbd>↓</kbd> frein au pied &nbsp; <kbd>espace</kbd> glisser dans les virages &nbsp; <kbd>V</kbd> vue &nbsp; <kbd>P</kbd> pause</p></div></div>
+<div id="pause" class="panel" hidden><h2>Pause</h2><div class="row"><button class="go" id="res">Reprendre</button><button class="alt" id="again">Recommencer</button><button class="alt" id="quit">Menu</button></div></div>
+<div id="end" class="panel" hidden><h2 id="eh"></h2><div id="stats"></div><div class="row"><button class="go" id="e1">Redescendre</button><button class="alt" id="e2">Menu</button></div></div>
+<div id="load" role="status">Tuckline<br><span>On monte au col…</span></div>
+<div id="wait" hidden role="status">Changement de route…</div>
+<script type="importmap">{"imports":{"three":"./lib/build/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module" src="./main.js"></script></body></html>

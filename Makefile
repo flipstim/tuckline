@@ -7,6 +7,9 @@ SHELL = /bin/bash -o pipefail
 
 DIR = $(shell pwd)
 
+# Local web server for the game (browsers block assets over file://)
+PORT ?= 8000
+
 # Colors for terminal output
 NO_COLOR=\033[0m
 OK_COLOR=\033[32;01m
@@ -58,3 +61,8 @@ clean: ## Clean project
 lint: ## Run the prek hooks on all files
 	@echo -e "$(INFO)$(INFO_COLOR)[Lint] Running prek hooks $(NO_COLOR)"
 	@prek run -a
+
+.PHONY: serve
+serve: ## Serve the game on http://localhost:8000 (override with PORT=<port>)
+	@echo -e "$(INFO)$(INFO_COLOR)[Serve] http://localhost:$(PORT) (Ctrl-C to stop) $(NO_COLOR)"
+	@python3 -m http.server $(PORT) --bind 127.0.0.1 --directory $(DIR)/src
