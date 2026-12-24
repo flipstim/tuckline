@@ -24,3 +24,7 @@ build/
 
 tuckline-*.zip
 tuckline-*/
+
+# Cloudflare Wrangler
+.wrangler/
+node_modules/

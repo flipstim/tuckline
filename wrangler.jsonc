@@ -1,0 +1,27 @@
+// Deploy configuration: Workers Builds runs `npx wrangler deploy` at the repository root on each push to main.
+{
+  // Lets editors validate and complete this file against the Wrangler 4 schema.
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  // The Worker that serves the game: Workers Builds deploys to this name.
+  "name": "flipstim-tuckline",
+  // Pins the runtime behaviour, so a Workers runtime update cannot change the game without a commit.
+  "compatibility_date": "2026-12-24",
+  // Static assets only, with no Worker script: the game is served as is.
+  "assets": {
+    // The game's files; src/.assetsignore keeps its build scripts out of the upload.
+    "directory": "./src"
+  },
+  // The public address of the game.
+  "routes": [
+    {
+      // The hostname players open.
+      "pattern": "tuckline.flipstim.xyz",
+      // Attaches the hostname to the Worker as a custom domain, so Cloudflare manages its DNS record and certificate.
+      "custom_domain": true
+    }
+  ],
+  // Keeps the workers.dev URL, which Wrangler turns off when routes is set; Cloudflare Access restricts it to the owner.
+  "workers_dev": true,
+  // Keeps the Preview URL of each version; Cloudflare Access restricts them to the owner.
+  "preview_urls": true
+}
