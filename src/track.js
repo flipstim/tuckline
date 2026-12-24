@@ -23,7 +23,9 @@ export function makeTrack(R){
   foot(X,Z){const s0=t.fromZ(Z);let s=s0;for(let q=0;q<6;q++){const a=at(th,s);s+=.8*clamp((X-at(x,s))*Math.sin(a)-(Z-at(z,s))*Math.cos(a),-25,25)}
    const a=at(th,s),d=(X-at(x,s))*Math.cos(a)+(Z-at(z,s))*Math.sin(a);return[s,d,s0,(X-at(x,s0))*Math.cos(at(th,s0))]},
   far(X,Z){const s=t.fromZ(Z);return X-at(xm,s)},
-  ground(X,Z){const out=Math.max(0,Z-z[0],z[n-1]-Z),D1=t.far(X,Z);if(out>0)return t.beyond(X,Z,D1,out);const[s,d,s0,d0]=t.foot(X,Z),w=smooth(22,65,Math.abs(d0)),w2=smooth(70,190,Math.abs(d0)),D=mix(mix(d,d0,w),D1,w2),S=mix(s,s0,w),e=Math.abs(D)-7;
+  ground(X,Z){let h=t.raw(X,Z);for(const p of t.pads){const r=Math.hypot(X-p.x,Z-p.z);if(r<p.r1)h=mix(h,p.y,(1-smooth(p.r0,p.r1,r))*smooth(8.2,11,Math.abs(t.foot(X,Z)[1])))}return h},
+  pads:[],/* terrains aplanis sous les maisons */
+  raw(X,Z){const out=Math.max(0,Z-z[0],z[n-1]-Z),D1=t.far(X,Z);if(out>0)return t.beyond(X,Z,D1,out);const[s,d,s0,d0]=t.foot(X,Z),w=smooth(22,65,Math.abs(d0)),w2=smooth(70,190,Math.abs(d0)),D=mix(mix(d,d0,w),D1,w2),S=mix(s,s0,w),e=Math.abs(D)-7;
    const base=mix(at(y,s),at(y,s0),w);if(e<0)return base-.5;
    const up=-Math.sign(D)*t.side(S)*.55+.05,far=95*(1-Math.exp(-e/95)),m=smooth(170,1700,Math.abs(D1));
    return base-.5*(1-smooth(0,2.4,e))+far*up+noise(X/38,Z/38)*7*smooth(4,60,e)+noise(X/11,Z/11)*.9*smooth(1.5,14,e)+noise(X/3.7,Z/3.7)*.22*smooth(1.5,8,e)*(1-w2)+(m>0?m*(ridge(X/1500+R.seed,Z/1500)*R.peak-R.peak*.22):0)}};

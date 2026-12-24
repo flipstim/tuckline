@@ -3,6 +3,7 @@ const EN={
  'Gauche':'Left','Droite':'Right','Schuss':'Tuck','Glisse':'Slide','Pause':'Pause','Menu':'Menu',
  'Trois cols, une planche, et':'Three mountain passes, one board, and','qui veut arriver avant toi.':'trying to beat you down.',
  'Homme':'Man','Femme':'Woman','Partir':'Ride','Plein écran':'Full screen','tourner':'steer','schuss':'tuck','frein au pied':'foot brake','espace':'space','glisser dans les virages':'slide through bends','vue':'view','pause':'pause',
+ 'Facile':'Easy','Normale':'Normal','Difficile':'Hard','Difficulté':'Difficulty','son':'sound','Musique : oui':'Music: on','Musique : non':'Music: off',
  'Reprendre':'Resume','Recommencer':'Restart','Redescendre':'Ride again','Changement de route…':'Changing road…','On monte au col…':'Heading up to the pass…',
  'Ton personnage':'Your rider','Choix de la route':'Choose a road','Descente en longboard':'Downhill longboarding',
  'Col des Mélèzes':'Larch Pass','Automne, virages larges':'Autumn, sweeping bends','Côte des Lavandes':'Lavender Hill','Plein été, rapide':'High summer, fast','Lacets de la Lune':'Moonlight Hairpins','De nuit, épingles serrées':'At night, tight hairpins',
