@@ -3,7 +3,9 @@
   "packages": {
     ".": {
       "changelog-path": "CHANGELOG.md",
-      "release-type": "simple"
+      "release-type": "simple",
+      "initial-version": "0.1.0",
+      "bump-minor-pre-major": true
     }
   },
   "changelog-sections": [
