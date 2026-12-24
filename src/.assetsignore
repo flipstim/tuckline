@@ -1,0 +1,4 @@
+# Files of src/ that Wrangler must not upload as static assets (.gitignore syntax).
+# Build scripts that generate the game's assets; the game never loads them.
+/bodies.py
+/tex.py
