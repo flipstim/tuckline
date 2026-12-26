@@ -12,12 +12,12 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,HALF=5.2,EDGE=6
 
 /* ---- Les trois routes. look : couleurs en lumière linéaire (1 = blanc diffus) ---- */
 const ROADS=[
- {id:'melezes',ab:'Mélèzes',name:'Col des Mélèzes',sub:'Automne, épingles et chicanes',no:'D 117',seed:11,len:2700,rad:[33,105],pins:.30,chic:.26,slope:.1,peak:900,gh:1.30,sun:[-.34,.40,-.88],crag:1,wood:15000,woodAt:-.02,houses:['chalet','chalet','grange'],trees:['larch','larch','larch','larch','fir','aspen'],step:1.15,gap:-.10,tufts:['t_dry','t_dry','t_grass'],tuftC:[[.90,.86,.76],[1,1,1]],
-  look:{zen:[.085,.215,.50],hor:[.70,.60,.49],sun:[3.4,2.3,1.25],light:[7.7,5.5,3.35],cloud:[1.45,1.20,.95],shade:[.26,.29,.36],bounce:[.30,.23,.13],cov:.53,fog:[.56,.54,.53],fogS:[1.02,.69,.40],dens:.00046,ex:1.16,gA:[.215,.172,.058],gB:[.100,.122,.034],gD:[.20,.145,.095],gR:[.92,.90,.88],gF:[.30,.165,.040],gH:[.165,.078,.034],snow:260,shaft:.085,mist:.62}},
- {id:'lavandes',ab:'Lavandes',name:'Côte des Lavandes',sub:'Plein été, rapide et piégeuse',no:'D 943',seed:29,len:3200,rad:[35,130],pins:.24,chic:.28,slope:.115,peak:560,gh:.95,sun:[.36,.46,-.82],crag:.75,wood:7000,woodAt:.12,houses:['mas','mas','grange'],trees:['olive','olive','oak','cypress'],step:3.2,gap:-.15,lav:true,tufts:['t_dry','t_grass'],tuftC:[[.88,.84,.76],[1.15,1.05,1.25]],
-  look:{zen:[.045,.165,.54],hor:[.50,.68,.92],sun:[3,2.6,2.0],light:[8.4,6.9,4.9],cloud:[1.45,1.36,1.20],shade:[.34,.38,.46],bounce:[.34,.28,.18],cov:.60,fog:[.52,.64,.78],fogS:[.84,.79,.70],dens:.00036,ex:1.06,gA:[.285,.235,.110],gB:[.150,.168,.062],gD:[.40,.31,.205],gR:[1.25,1.20,1.10],gF:[.075,.095,.040],gH:[.105,.125,.055],snow:9e4,shaft:.075,mist:.34}},
- {id:'lune',ab:'Lune',name:'Lacets de la Lune',sub:'De nuit, épingles très serrées',no:'D 1000',seed:52,len:2500,rad:[23,62],pins:.52,chic:.22,slope:.095,night:true,peak:1000,gh:1.1,sun:[.34,.46,-.80],crag:1.1,wood:15000,woodAt:-.08,houses:['chalet','grange'],trees:['fir'],step:1.0,gap:-.24,tufts:['t_grass','t_dry'],tuftC:[[.62,.74,.72],[1,1,1]],
-  look:{zen:[.016,.032,.078],hor:[.075,.120,.210],sun:[.24,.30,.42],light:[1.5,1.9,2.7],cloud:[.085,.105,.150],shade:[.016,.022,.038],bounce:[.030,.038,.052],cov:.55,fog:[.040,.064,.115],fogS:[.095,.125,.185],dens:.00075,ex:2.0,gA:[.100,.130,.060],gB:[.070,.100,.050],gD:[.15,.125,.10],gR:[.85,.85,.88],gF:[.030,.050,.035],gH:[.055,.060,.050],snow:140,shaft:.5,mist:.75}}];
+ {id:'melezes',ab:'Mélèzes',name:'Col des Mélèzes',sub:'Piste facile, épingles et chicanes',no:'D 117',seed:11,len:2700,rad:[33,105],pins:.30,chic:.26,slope:.1,peak:900,gh:1.30,sun:[-.34,.40,-.88],crag:1,wood:15000,woodAt:-.02,houses:['chalet','chalet','grange'],trees:['larch','larch','larch','larch','fir','aspen'],step:1.15,gap:-.10,tufts:['t_dry','t_dry','t_grass'],tuftC:[[.90,.86,.76],[1,1,1]],
+  look:{zen:[.040,.135,.42],hor:[.52,.44,.42],sun:[2.6,1.85,1.1],light:[7.6,5.9,4.1],cloud:[1.55,1.05,.66],shade:[.20,.225,.265],bounce:[.30,.23,.13],cov:.60,fog:[.30,.37,.50],fogS:[.62,.46,.32],dens:.00046,ex:1.12,wet:.10,sky:['sky_dawn',.135,[.52,.52,.56],.0],gs:[-.012,.004,.017],gh:[.020,.006,-.012],gA:[.215,.172,.058],gB:[.100,.122,.034],gD:[.20,.145,.095],gR:[.92,.90,.88],gF:[.30,.165,.040],gH:[.165,.078,.034],snow:260,shaft:.05,mist:.62}},
+ {id:'lavandes',ab:'Lavandes',name:'Côte des Lavandes',sub:'Piste moyenne, 7 lacets à 180°',no:'D 943',riv:.95,wall:.88,seed:29,len:3200,rad:[29,105],pins:.34,chic:.32,lac:[[.24,3,18,22,55,85],[.64,4,17,21,50,80]],slope:.115,peak:560,gh:.95,sun:[.36,.46,-.82],crag:.75,wood:7000,woodAt:.12,houses:['mas','mas','grange'],trees:['olive','olive','oak','cypress'],step:3.2,gap:-.15,lav:true,tufts:['t_dry','t_grass'],tuftC:[[.88,.84,.76],[1.15,1.05,1.25]],
+  look:{zen:[.022,.115,.46],hor:[.34,.56,.86],sun:[2.3,2.0,1.6],light:[9.2,7.7,5.6],cloud:[1.60,1.50,1.36],shade:[.42,.50,.64],bounce:[.34,.28,.18],cov:.72,fog:[.34,.50,.74],fogS:[.66,.66,.66],dens:.00036,ex:1.02,wet:0,sky:['sky_clear',.60,[.44,.46,.50],.42],gs:[-.006,.004,.014],gh:[.020,.010,-.010],gA:[.285,.235,.110],gB:[.150,.168,.062],gD:[.40,.31,.205],gR:[1.25,1.20,1.10],gF:[.075,.095,.040],gH:[.105,.125,.055],snow:9e4,shaft:.05,mist:.34}},
+ {id:'lune',ab:'Lune',name:'Lacets de la Lune',sub:'Piste très dure, 17 lacets à 180°',no:'D 1000',seed:29,riv:1.42,wall:.72,len:2700,rad:[20,48],pins:.52,chic:.30,lac:[[.07,5,14.5,17,45,72],[.38,6,13.5,16,42,68],[.71,7,13,15.5,38,62]],slope:.112,night:true,peak:1000,gh:1.1,sun:[.34,.46,-.80],crag:1.1,wood:15000,woodAt:-.08,houses:['chalet','grange'],trees:['fir'],step:1.0,gap:-.24,tufts:['t_grass','t_dry'],tuftC:[[.62,.74,.72],[1,1,1]],
+  look:{zen:[.012,.030,.085],hor:[.085,.150,.270],sun:[.24,.30,.42],light:[2.1,2.7,3.9],cloud:[.085,.105,.150],shade:[.016,.022,.038],bounce:[.030,.038,.052],cov:.55,fog:[.045,.080,.150],fogS:[.095,.125,.185],dens:.00075,ex:2.0,wet:.50,gs:[-.006,.002,.018],gh:[.010,.006,.000],gA:[.100,.130,.060],gB:[.070,.100,.050],gD:[.15,.125,.10],gR:[.85,.85,.88],gF:[.030,.050,.035],gH:[.055,.060,.050],snow:140,shaft:.5,mist:.75}}];
 const WHO=[{name:'Hugo',kind:'hugo',past:'Hugo doublé'},{name:'Léna',kind:'lena',past:'Léna doublée'}];let pers=store.get('perso',0)?1:0,duo=[];
 /* tu prends l'un, l'autre devient ton adversaire */
 const cast=()=>{me=duo[pers];foe=duo[1-pers];me.dye(false);foe.dye(true);for(const b of document.querySelectorAll('#who button'))b.setAttribute('aria-pressed',+b.dataset.w===pers);info()};
@@ -30,7 +30,8 @@ function load(r){$('wait').hidden=false;requestAnimationFrame(()=>setTimeout(()=
 /* ---- Difficulté : adversaire, circulation, aide en virage, tolérance aux chocs ---- */
 const DIFF=[{rival:.74,pace:5.6,floor:.58,cars:3,every:1.8,hold:.85,wall:6.2,box:.98},{rival:.93,pace:6.9,floor:.66,cars:5,every:1,hold:.55,wall:4.5,box:1.15},{rival:1.05,pace:8.6,floor:.76,cars:7,every:.62,hold:.40,wall:3.6,box:1.2}];
 let diff=clamp(store.get('diff',1),0,2),mute=store.get('mute',false),music=store.get('music',true);
-const best=id=>'best3.'+id+(diff===1?'':'.'+diff);snd.setMute(mute);snd.setMusic(music);const beep=snd.beep;
+/* les pistes à lacets ont changé de tracé : leurs anciens records ne comptent plus */
+const best=id=>(id==='melezes'?'best3.':'best4.')+id+(diff===1?'':'.'+diff);snd.setMute(mute);snd.setMusic(music);const beep=snd.beep;
 
 /* ---- Partie ---- */
 let mode='load',view=store.get('view',0),traffic=store.get('traffic',true),sel=clamp(store.get('road',0),0,2),G,shake=0,near=0;
@@ -68,7 +69,7 @@ function step(dt){
   /* poussée au pied au départ et quand la planche s'essouffle */
   if(G.push>0){const u=1-(G.push/.82)%1;G.push-=dt;if(u>.15&&u<.6){if(!G.pu)snd.push();G.pu=1;G.v+=5.4*dt}else G.pu=0}else if(G.v<4.6&&!G.done&&!I.brake&&!sl)G.push=.82;
   let a=9.81*gr*2.3-(I.tuck?.0031:.0075)*G.v*G.v-.12-6.6*sb-Math.abs(turn)*G.v*G.v*.022;if(I.brake)a-=4.6;if(off)a-=7;if(G.done)a-=6;G.v=Math.max(G.done?0:1.2,G.v+a*dt);
-  if(Math.abs(G.d)>EDGE){const q=Math.sign(G.d);if(Math.abs(G.vd)>DIFF[diff].wall&&G.v>12)crash(tr('Dans le décor !'),'wall',{vs:G.v*.82,vx:-q*Math.min(2.4,Math.abs(G.vd)*.4),side:q*2.6,up:.9,pitch:1.6,stop:.45});else if(G.vd*q>0){G.v*=.94;G.psi=-q*.05;G.lean*=.3;G.lv=0;shake=calm?0:.15}G.d=q*EDGE}
+  if(Math.abs(G.d)>EDGE){const q=Math.sign(G.d);if(Math.abs(G.vd)>DIFF[diff].wall*(R.wall||1)&&G.v>12)crash(tr('Dans le décor !'),'wall',{vs:G.v*.82,vx:-q*Math.min(2.4,Math.abs(G.vd)*.4),side:q*2.6,up:.9,pitch:1.6,stop:.45});else if(G.vd*q>0){G.v*=.94;G.psi=-q*.05;G.lean*=.3;G.lv=0;shake=calm?0:.15}G.d=q*EDGE}
   if(!G.done){G.pts+=G.v*dt*(I.tuck?1.6:.6)*(G.v>16?1:0);
    if(sl){G.sp+=dt*G.v*(Math.abs(k)>.006?6:2)}else if(G.sp>90){gain(G.sp,tr(G.sp>260?'Énorme glisse !':'Belle glisse'));G.sp=0}else G.sp=0}
   if(sl){if((G.sm=(G.sm||0)+dt)>.028){G.sm=0;trk.pos(G.s,G.d,tv);tv.x+=Math.random()*.7-.35;tv.z+=Math.random()*.7-.35;tv.y+=.12;gfx.puff(tv)}
@@ -76,7 +77,7 @@ function step(dt){
  }
  G.top=Math.max(G.top,G.v);if((G.mt-=dt)<0&&G.mult>1){G.mult--;G.mt=2}
  /* l'adversaire freine pour les virages et reste à portée */
- const f=G.f;let kk=0;for(let q=0;q<40;q+=8)kk=Math.max(kk,Math.abs(trk.at(trk.k,f.s+q)));const gap=f.s-G.s,want=Math.min(25.5,Math.sqrt(DIFF[diff].pace/Math.max(kk,.004)))*clamp(.90-gap/150,DIFF[diff].floor,1.04)*DIFF[diff].rival,fk=trk.at(trk.k,f.s);
+ const f=G.f;let kk=0;if(R.lac){/* pistes à lacets : il freine tard, au plus près de l'épingle */let vm=1e9;const pc=Math.min(10.6,DIFF[diff].pace*R.riv);for(let q=0;q<64;q+=4)vm=Math.min(vm,pc/Math.max(.004,Math.abs(trk.at(trk.k,f.s+q)))+9*Math.max(0,q-5));kk=DIFF[diff].pace/vm}else for(let q=0;q<40;q+=8)kk=Math.max(kk,Math.abs(trk.at(trk.k,f.s+q)));const gap=f.s-G.s,want=Math.min(25.5,Math.sqrt(DIFF[diff].pace/Math.max(kk,.004)))*clamp(.90-gap/150,DIFF[diff].floor,1.04)*DIFF[diff].rival,fk=trk.at(trk.k,f.s);
  f.sl=f.v>want+1.2&&Math.abs(fk)>.007?1:0;f.v+=clamp(want-f.v,-6,1.75)*dt;if(f.s>trk.len+45)f.v=Math.max(0,f.v-9*dt);f.s+=f.v*dt;let fd=clamp(fk*170,-3.2,3.2);
  for(const o of[...cars.filter(c=>c.on),...sheep,...gfx.hz.filter(h=>h.on&&h.t==='work'&&f.s<h.s+h.len).map(h=>({s:Math.max(h.s-6,f.s),d:h.d}))])if(o.s>f.s-3&&o.s<f.s+30&&Math.abs(o.d-fd)<2.3)fd=clamp(o.d+(o.d>0?-3.2:3.2),-4.6,4.6);spring(f,'d','vd',fd,1.7,1,dt);{const q=clamp(Math.atan2(f.vd,Math.max(f.v,6)),-.3,.3),w=(q-f.psi)/dt;f.psi+=(q-f.psi)*Math.min(1,dt*9);f.pw=(f.pw||0)+(clamp(w,-2,2)*.02-(f.pw||0))*Math.min(1,dt*6);spring(f,'lean','lv',clamp(Math.atan(fk*f.v*f.v/GE)+f.pw*3,-.62,.62),7,.8,dt);spring(f,'beta','bv',f.sl?Math.sign(fk||1)*1.2:0,f.sl?10:8,.7,dt)}if(f.push>0){const u=1-(f.push/.82)%1;f.push-=dt;if(u>.15&&u<.6)f.v+=4.2*dt}if(!f.t&&f.s>=trk.len)f.t=G.t;
  const ah=G.s>f.s;if(G.ahead!==null&&ah!==G.ahead&&!G.done&&G.t>3){if(ah)gain(400,tr(WHO[1-pers].past));else pop(tr('% te double',WHO[1-pers].name))}G.ahead=ah;
@@ -179,7 +180,7 @@ const bar={k:0,to:0,on:true,n:Math.random()*TIPS.length|0,set(p){this.to=Math.ma
 const step1=p=>{bar.set(p);return new Promise(r=>setTimeout(r,60))};
 (async()=>{
  try{await gfx.load(p=>bar.set(p*.78));await step1(.80);gfx.init(tier);await step1(.84);
-  duo=WHO.map(w=>new gfx.Rider(w.kind));cast();gfx.init(tier);cars=Array.from({length:7},(_,i)=>({o:gfx.makeCar(i),s:0,d:0,v:0,on:false}));cars.forEach(c=>c.o.visible=false);
+  duo=WHO.map(w=>{const r=new gfx.Rider(w.kind);gfx.moving(r.g);return r});cast();gfx.init(tier);cars=Array.from({length:7},(_,i)=>({o:gfx.makeCar(i),s:0,d:0,v:0,on:false}));cars.forEach(c=>{c.o.visible=false;gfx.moving(c.o)});
   await step1(.88);build(ROADS[sel]);reset();labels();roads();await step1(.96);draw(.016);await step1(1);await new Promise(r=>setTimeout(r,250));setMode('menu');requestAnimationFrame(loop);
   /* fondu une fois le jeu fluide derrière l'image */await new Promise(r=>setTimeout(r,150));$('load').classList.add('off');setTimeout(()=>{$('load').hidden=true;bar.on=false;clearInterval(tipT)},calm?0:1150)
  }catch(e){console.error(e);fail(tr('Le jeu n’a pas pu démarrer. Il a besoin de WebGL 2 et d’une connexion pour charger ses décors. Recharge la page pour réessayer.'))}})();
