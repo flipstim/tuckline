@@ -23,5 +23,8 @@
   // Keeps the workers.dev URL, which Wrangler turns off when routes is set; Cloudflare Access restricts it to the owner.
   "workers_dev": true,
   // Keeps the Preview URL of each version; Cloudflare Access restricts them to the owner.
-  "preview_urls": true
+  "preview_urls": true,
+  // Workers Builds runs `npx wrangler preview` on pull requests, and that command requires a `previews`
+  // block in CI. It stays empty: the game has no preview-specific settings, and assets stay at the top level.
+  "previews": {}
 }
