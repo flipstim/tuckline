@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/flipstim/tuckline/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* add music, difficulty and articulated falls ([#6](https://github.com/flipstim/tuckline/issues/6)) ([b7fd844](https://github.com/flipstim/tuckline/commit/b7fd84473c6af85441aa557c9c13eeaa9960399c))
+* **render:** add SSR, TAA and hairpin col routes ([#10](https://github.com/flipstim/tuckline/issues/10)) ([7ea7fb0](https://github.com/flipstim/tuckline/commit/7ea7fb014de3c9d2348fb2909b5f2adc2ee8c59e))
+
+
+### 🐛 Bug Fixes
+
+* **ci:** exclude CHANGELOG.md from rumdl hooks ([#8](https://github.com/flipstim/tuckline/issues/8)) ([aed4b66](https://github.com/flipstim/tuckline/commit/aed4b6697d2fdaec10a519c15a414d94a36d269e))
+
+
+### 🚨 Maintenance
+
+* add wrangler config and self-host the Overpass font ([#9](https://github.com/flipstim/tuckline/issues/9)) ([26c0f6e](https://github.com/flipstim/tuckline/commit/26c0f6ed1750a35783dfee999a205664359103b4))
+
 ## 0.1.0 (2026-12-24)
 
 
