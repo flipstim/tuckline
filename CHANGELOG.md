@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/flipstim/tuckline/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* add the Tuckline logo, favicon and app icons ([#11](https://github.com/flipstim/tuckline/issues/11)) ([06be5f5](https://github.com/flipstim/tuckline/commit/06be5f50cfbfabb4427636fd51413dbfc38c7079))
+
 ## [0.2.0](https://github.com/flipstim/tuckline/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 
