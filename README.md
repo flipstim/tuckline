@@ -1,21 +1,15 @@
 # tuckline
 
+<img src="src/icon.svg" alt="Tuckline logo" width="128" align="right">
+
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/nlamirault/tuckline/blob/main/LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nlamirault/tuckline/badge)](https://scorecard.dev/viewer/?uri=github.com/nlamirault/tuckline)
 [![CII Best Practices](https://bestpractices.coreinfrastructure.org/projects/xxxxxx/badge)](https://bestpractices.coreinfrastructure.org/projects/xxxxxxx)
 
-## Features
-
-## Deploy
-
-The game is served by Cloudflare Workers Static Assets. On each push to `main`, Cloudflare Workers Builds runs `npx wrangler deploy` at the repository root,
-which reads [wrangler.jsonc](wrangler.jsonc): it uploads `src/`, except the files listed in [src/.assetsignore](src/.assetsignore), and serves them on <https://tuckline.flipstim.xyz>.
-
-To serve the game locally the same way, run:
-
-```shell
-npx wrangler@4 dev
-```
+Tuckline is a 3D downhill longboarding game that runs in the browser, with keyboard or touch controls.
+Ride down three mountain passes, Larch Pass in autumn, Lavender Hill in high summer and Moonlight Hairpins at night,
+dodge cars and sheep, slide through the hairpins and race a rival skater to the bottom.
+Play as a man or a woman, in English or French, on <https://tuckline.flipstim.xyz>.
 
 ## Contributing
 
