@@ -22,6 +22,13 @@ def mesh(f,lo,hi,st):
     # sens des triangles
     fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);bad=(fn*nr[t[:,0]]).sum(1)<0;t=t.copy();t[bad]=t[bad][:,::-1]
     return v,nr,t
+import fast_simplification as FS
+def deci(f,v,t,n):
+    v2,t2=FS.simplify(v.astype('f4'),t.astype('i4'),target_count=n,agg=4);v2=v2.astype(float);e=.006;g=lambda p:np.concatenate([f(p[a:a+60000]) for a in range(0,len(p),60000)])
+    for _ in range(2):  # on recolle les sommets sur la surface
+        nr=np.stack([g(v2+e*np.eye(3)[i])-g(v2-e*np.eye(3)[i]) for i in range(3)],-1)/(2*e);nr/=np.maximum(np.linalg.norm(nr,axis=1,keepdims=True),1e-6);v2=v2-nr*np.clip(g(v2),-.02,.02)[:,None]
+    e=.012;nr=np.stack([g(v2+e*np.eye(3)[i])-g(v2-e*np.eye(3)[i]) for i in range(3)],-1);nr/=np.maximum(np.linalg.norm(nr,axis=1,keepdims=True),1e-6)
+    fn=np.cross(v2[t2[:,1]]-v2[t2[:,0]],v2[t2[:,2]]-v2[t2[:,0]]);bad=(fn*nr[t2[:,0]]).sum(1)<0;t2=t2.copy();t2[bad]=t2[bad][:,::-1];return v2,nr,t2
 b64=lambda a:base64.b64encode(a.tobytes()).decode()
 def pack(v,n,t,**kw):
     lo=v.min(0);sc=max((v.max(0)-lo).max(),1e-6);o=dict(lo=lo.tolist(),sc=float(sc),nv=len(v),nt=len(t),p=b64(np.round((v-lo)/sc*65535).astype('<u2')),n=b64(np.round(n*127).astype('i1')),i=b64(t.astype('<u4' if len(v)>65535 else '<u2')))
@@ -49,37 +56,65 @@ def human(F,K):
         B['th'+S]=(g(J['hip']),g(J['knee']));B['sh'+S]=(g(J['knee']),g(J['ank']+V(0,.03,0)));B['ft'+S]=(g(J['ank']+V(0,-.05,.03)),g(J['ank']+V(0,-.06,-.13)));B['ua'+S]=(g(J['sh']),g(J['elb']));B['fa'+S]=(g(J['elb']),g(J['wri']));B['ha'+S]=(g(J['wri']),g(J['hand']))
     J['bones']=B;J['rs']={'chest':.75,'pelvis':.8}
     M=lambda p:np.stack([np.abs(p[...,0]),p[...,1],p[...,2]],-1)
+    smx=lambda a,b,k:-sm(-a,-b,k)
+    HEM=.935 if F else .885;SL=.175 if F else .215
+    def fold(p,sx,sy,o):return 1-1.9*np.abs(n3(p*V(sx,sy,sx)+o+n3(p*7+o)[...,None]*1.3))
+    def tube(p,ys,hx,hz):  # section elliptique qui varie avec la hauteur
+        y=p[...,1];X=np.interp(y,ys,hx);Z_=np.interp(y,ys,hz);k0=np.sqrt((p[...,0]/X)**2+(p[...,2]/Z_)**2);k1=np.sqrt((p[...,0]/X**2)**2+(p[...,2]/Z_**2)**2);return k0*(k0-1)/np.maximum(k1,1e-5)
+    ys_=np.linspace(0,1.6,65);cub=lambda a,b:__import__('scipy.interpolate',fromlist=['x']).PchipInterpolator(a,b)(np.clip(ys_,a[0],a[-1]))
+    LX=cub([.03,.12,.30,.50,.70,.86],[.086,.082,.077,.079,.089,.100]) if F else cub([.03,.12,.30,.50,.70,.86],[.090,.086,.081,.083,.094,.105])
+    LZ=LX*1.10
     def legs(p):
-        q=M(p);d=cone(q,J['hip']+V(-.005,-.02,.0),J['knee'],.092*(.96 if F else 1),.064*A);d=sm(d,ell(q,V(.1,.77,-.028),V(.075,.17,.075)*(.95 if F else 1)),.03);d=sm(d,cone(q,J['knee'],J['ank']+V(0,.02,0),.063*A,.058*(.80 if F else 1)),.03);d=sm(d,ell(q,V(.105,.37,.03),V(.055,.12,.055)*(.92 if F else 1)),.03);d=sm(d,ell(q,V(.075,.93,.055),V(.09,.10,.088) if F else V(.085,.095,.085)),.04);d=sm(d,ell(p,V(0,.98,.005),V(.163 if F else .155,.11 if F else .10,.105)),.04)
-        w=np.exp(-((q[...,1]-.5)/.09)**2)+.9*np.exp(-((q[...,1]-.16)/.07)**2)+.7*np.exp(-((q[...,1]-.88)/.06)**2)+.18
-        f=np.abs(n3(p*V(14,34,14)+n3(p*9)[...,None]*1.5))-.3;f2=n3(p*V(40,70,40));return d-w*(.008*(1-np.abs(f)*1.8)+.0015*f2)
+        q=M(p);y=q[...,1];l=q-np.stack([np.interp(y,[.05,.5,.93],[.124,.131,.100]),0*y,np.interp(y,[.05,.30,.5,.93],[.004,.014,-.010,.004])],-1);d=tube(l,ys_,LX,LZ);d=smx(d,y-.90,.05)
+        d=sm(d,ell(p,V(0,.965,.012),V(.166 if F else .160,.125,.125 if F else .118)),.045);d=sm(d,ell(q,V(.07,.90,.055),V(.088,.10,.080)),.04)
+        if F:  # poches cargo
+            po=np.maximum(np.maximum(np.abs(y-.665)-.080,np.abs(q[...,2]-.004)-.066),.13-q[...,0]);d=sm(d,smx(d-.011,po,.008),.004);fl=np.maximum(np.maximum(np.abs(y-.732)-.019,np.abs(q[...,2]-.004)-.069),.13-q[...,0]);d=sm(d,smx(d-.0065,fl,.005),.003)
+        kn=np.exp(-((y-.49)/.09)**2);bas=np.exp(-((y-.10)/.10)**2);ha=np.exp(-((y-.86)/.07)**2)
+        d=d-(.0085*bas+.0050*kn+.003)*fold(p,8,27,0)-(.0060*kn+.0045*ha+.002)*fold(p,17,24,5)-.0045*(1-bas*.6)*fold(p,17,4,11)-.0014*fold(p,38,46,3)
+        d=smx(d+.045*np.clip((y-HEM-.015)/.05,0,1),y-(HEM+.09),.02);he=.040+.006*np.sin(q[...,0]*30);return smx(smx(d,he-y,.009),-smx(d+.0155,y-.085,.01),.005)
     def shoe(p):
         q=M(p)-J['ank'];d=cone(q,V(0,-.045,.05),V(.004,-.055,-.12),.043,.040);d=sm(d,ell(q,V(0,-.005,.03),V(.045,.055,.055)),.025);d=np.maximum(d,-(q[...,1]+.085));s=np.abs(q[...,1]+.083)-.013;pl=np.sqrt(np.square(q[...,0]/.05)+np.square((q[...,2]+.035)/.152))-1;sole=np.maximum(s,pl*.05);return np.minimum(d,sole)
+    SY=[.80,.90,1.02,1.15,1.28,1.38,1.46]
+    SX=cub(SY,[.176,.172,.160,.156,.164,.158,.13] if F else [.200,.197,.192,.192,.199,.192,.15]);SZ=cub(SY,[.142,.138,.122,.120,.132,.118,.09] if F else [.146,.143,.136,.138,.146,.128,.095])
+    def raw(p):
+        q=M(p);y=p[...,1];d=smx(tube(p,ys_,SX,SZ),y-1.405,.06)
+        if F:d=sm(d,ell(q,V(.066,1.305,-.066),V(.074,.074,.062)),.05)
+        d=sm(d,cone(q,V(.050,1.455,.010),J['sh']+V(-.015,.004,.004),.052*A,.066*A),.045)
+        s=(q-J['sh'])@dr;a=cone(q,J['sh'],J['sh']+dr*.24,.073*A,.092*A);d=sm(d,smx(a,s-SL-.03,.01),.035)
+        arm=np.clip((np.abs(q[...,0])-J['sh'][0]+.01)/.04,0,1);lo=np.clip((1.30-y)/.35,0,1)*(1-arm)
+        d=d-.0125*lo*fold(p,11,2.6,2)-(.0055*np.exp(-((y-1.03)/.10)**2)*(1-arm)+.0022)*fold(p,12,21,8)-.0075*np.exp(-((q[...,0]-.155)/.06)**2-((y-1.29)/.09)**2)*fold(p*1.+q[...,:1]*V(0,1,0),24,24,4)-.0065*arm*fold(p,17,17,6)-.0012*fold(p,36,42,1)
+        return d,s,y
     def jacket(p):
-        q=M(p);d=ell(p,V(0,1.29,.002),V(.146,.20,.103) if F else V(.175,.21,.12));d=sm(d,ell(q,V(.066,1.315,-.070) if F else V(.075,1.345,-.055),V(.068,.066,.062) if F else V(.095,.075,.065)),.035 if F else .04);d=sm(d,ell(p,V(0,1.09,.0),V(.120,.17,.090) if F else V(.152,.17,.108)),.05);d=sm(d,cone(q,V(.045,1.475,.012),J['sh']+V(-.015,.01,.005),.047*A,.056*A),.04);d=sm(d,ell(p,V(0,.965,0),V(.166 if F else .17,.065,.114 if F else .12)),.03);d=np.maximum(d,.925-p[...,1])
-        a=cone(q,J['sh'],J['elb'],.068*A*.96,.052*A);a=sm(a,cone(q,J['elb'],J['wri']-dr*.01,.052*A,.041*A),.02);d=sm(d,a,.04);d=sm(d,cone(p,V(0,1.47,.008),V(0,1.525,-.004),.066,.064),.012)
-        s=(q-J['sh'])@dr;arm=(np.abs(q[...,0])>J['sh'][0]+.015);w=np.where(arm,np.exp(-((s-.285)/.08)**2)+.6*np.exp(-((s-.50)/.04)**2)+.22,.75*np.exp(-((p[...,1]-1.02)/.09)**2)+.5*np.exp(-((q[...,0]-.17)/.05)**2)*np.exp(-((p[...,1]-1.32)/.08)**2)+.2)
-        f=np.abs(n3(p*V(16,36,16)+7+n3(p*8)[...,None]*1.5))-.3;z=np.where((np.abs(p[...,0])<.006)&(p[...,2]<0),.003,0);return d-w*(.010*(1-np.abs(f)*1.8)+.0015*n3(p*60))+z
+        d,s,y=raw(p);q=M(p);ar=(np.abs(p[...,0])>J['sh'][0]-.02)&(np.abs((q-J['sh'])[...,:2]@np.array([-dr[1],dr[0]]))<.122)&(s>.03);w=.007*np.sin(p[...,0]*17)+.006*np.cos(p[...,2]*21)
+        o=smx(d,np.where(ar,-1.,HEM+w-y),.009);cut=np.where(ar,s-SL,-1.);o=smx(o,cut,.009)
+        c1=smx(d+.0155,y-(HEM+.045),.01);c2=np.where(ar,smx(d+.0155,SL-.040-s,.01),1.);o=smx(o,-np.minimum(c1,c2),.005)
+        nk=np.linalg.norm((p-V(0,1.50,.004))*V(1,.80,1),axis=-1)-.066;o=smx(o,-nk,.006)  # encolure
+        return o
+    def flesh(p):
+        q=M(p);a=cone(q,J['sh']+dr*.05,J['elb'],.052*A,.041*A);t=(q-J['sh'])@dr;a=sm(a,ell(q,J['sh']+dr*.15+V(.006,.004,-.012),V(.046,.062,.047)*A),.03)
+        e=J['elb'];w=J['wri'];a=sm(a,cone(q,e,e+dr*.085,.041*A,.0455*A),.02);a=sm(a,cone(q,e+dr*.085,w,.0445*A,.0285*A),.025);a=sm(a,ell(q,e+dr*.06+V(.008,.006,-.012),V(.036,.062,.036)*A),.02);a=sm(a,ell(q,e+V(.012,.010,.024)*.8,V(.022,.024,.022)),.018)
+        nn=cone(p,V(0,1.40,.012),V(0,1.56,-.006),.058*(.86 if F else 1),.055*(.86 if F else 1));nn=sm(nn,cone(q,V(.012,1.432,-.050),V(.044,1.55,-.006),.010,.012),.022);return np.minimum(a,nn)
     def glove(p):
         q=M(p);h=J['wri']+dr*.05;sd=V(0,0,1);d=ell(q,h,V(.043,.05,.046));d=sm(d,cone(q,J['wri']-dr*.035,J['wri']+dr*.02,.043,.036),.012)
         for i in range(4):
             a=h+dr*.03+sd*(i-1.5)*.021;b=a+dr*(.045-.006*abs(i-1.2));c=b+V(-.030,-.018,0);d=sm(d,np.minimum(cone(q,a,b,.0125,.0115),cone(q,b,c,.0115,.010)),.006)
         t=h+sd*-.036+dr*-.005;d=sm(d,cone(q,t,t+dr*.05+sd*-.018+V(-.012,0,0),.0135,.0115),.008);puck=np.maximum(np.linalg.norm((q-(h+V(-.034,-.026,0)))-(((q-(h+V(-.034,-.026,0)))@V(-.83,-.55,0))[...,None])*V(-.83,-.55,0),axis=-1)-.032,np.abs((q-(h+V(-.034,-.026,0)))@V(-.83,-.55,0))-.009);return np.minimum(d,puck)
-    parts=[legs,shoe,jacket,glove]
-    f=lambda p:np.minimum.reduce([g(p) for g in parts]);v,n,t=mesh(f,(-.64,0,-.24),(.64,1.62,.2),.0105)
+    parts=[legs,shoe,jacket,glove,flesh]
+    f=lambda p:np.minimum.reduce([g(p) for g in parts]);v,n,t=mesh(f,(-.64,0,-.24),(.64,1.62,.2),.0066);v,n,t=deci(f,v,t,96000)
     k=np.argmin(np.stack([g(v) for g in parts],1),1);q=M(v);c=np.zeros((len(v),3));r=np.full(len(v),.85)
     nz=n3(v*55)*.5+n3(v*20)*.5
     c[k==0]=V(.035,.036,.042) if F else V(.085,.115,.165);fade=np.exp(-((v[:,1]-.6)/.16)**2)*np.clip(-n[:,2],0,1);c[k==0]+=(fade[:,None]*V(.10,.115,.13)*(.15 if F else 1)+nz[:,None]*.022)[k==0]
     c[k==1]=V(.055,.055,.06);sole=(k==1)&(v[:,1]<.034);c[sole]=V(.72,.70,.64);r[k==1]=.6
     red=V(.50,.045,.03);dark=V(.045,.05,.06);yoke=(v[:,1]>1.335+.12*np.abs(v[:,0]));side=(q[:,0]>(.105 if F else .135))&(q[:,0]<(.17 if F else .2))&(v[:,1]<1.33);cj=np.where((yoke|side)[:,None],dark,red);band=np.abs(v[:,1]-(1.325+.12*np.abs(v[:,0])))<.011;cj[band]=V(.78,.77,.72);zip_=(np.abs(v[:,0])<.007)&(v[:,2]<0);cj[zip_]=V(.05,.05,.05);cj+=nz[:,None]*.012;c[k==2]=cj[k==2];r[k==2]=.62
     c[k==3]=V(.03,.03,.034);r[k==3]=.7;puck=(k==3)&(np.abs(((q-(J['wri']+dr*.05+V(-.034,-.026,0)))@V(-.83,-.55,0)))<.0105)&(((q-(J['wri']+dr*.05))@V(-.83,-.55,0))>.034);c[puck]=V(.65,.55,.05)
-    ao=np.clip(.55+f(v+n*.05)/.05*.45,.35,1);c*=ao[:,None];si,sw=skin(v,J);print(K,len(v),len(t))
+    ao=np.clip(.30+.40*f(v+n*.05)/.05+.30*f(v+n*.13)/.13,.18,1);pk=puck.astype(float);c=np.c_[ao,k/4.,pk];si,sw=skin(v,J,.036)
+    y=v[:,1];sa=(q-J['sh'])@dr;ar=np.clip((q[:,0]-J['sh'][0])/.04,0,1)*(np.abs((q-J['sh'])[:,:2]@np.array([-dr[1],dr[0]]))<.122);r=np.where(k==2,np.maximum(np.clip((1.32-y)/.36,0,1)**1.3*(1-ar),ar*np.clip(sa/.2,0,1)*.75),np.where(k==0,np.clip((.80-y)/.62,0,1)*.55,0));print(K,len(v),len(t))
     out[K]=pack(v*Z,n,t,c=c,r=r,si=si,sw=sw)
     H=J['head']+V(0,.0,.0)
     def shell(p):
         e=ell(p,H+V(0,.035,.015),V(.133,.145,.165));ch=ell(p,H+V(0,-.055,-.06),V(.102,.088,.128));d=sm(e,ch,.04);d=np.maximum(d,-(p[...,1]-(H[1]-.128)));y=p[...,1]-H[1];zz=p[...,2]-H[2];
         a=np.maximum(np.abs(y-.022-.10*np.clip(zz+.1,-1,0)*0)-.047-.0*zz,zz+.035);d=np.maximum(d,-np.maximum(a,-d-.02)+0);vent=np.maximum(np.abs(y+.078)-.012,np.maximum(np.abs(p[...,0])-.04,zz));d=np.maximum(d,-np.maximum(vent,-d-.012));rg=.003*np.exp(-((np.abs(p[...,0])-.05)/.006)**2)*(y>.08);return d-rg
-    v,n,t=mesh(shell,H-.21,H+.21,.007);c=np.tile(V(.80,.79,.75),(len(v),1));st=np.abs(v[:,0])<.034;c[st&(v[:,1]>H[1]+.075)]=V(.55,.04,.03);inn=shell(v+n*.03)<.02;c[(v[:,1]<H[1]-.105)]=V(.03,.03,.03);y=v[:,1]-H[1];sb=np.abs(y+.045-.25*np.clip(v[:,2]-H[2]+.05,0,1))<.012;c[sb&(v[:,2]>H[2]-.08)]=V(.55,.04,.03);c[(np.abs(y+.078)<.0125)&(np.abs(v[:,0])<.041)&(v[:,2]<H[2])]=V(.02,.02,.02);out['helmet_'+K]=pack(v*Z,n,t,c=c)
+    v,n,t=mesh(shell,H-.21,H+.21,.0052);v,n,t=deci(shell,v,t,20000);c=np.tile(V(.80,.79,.75),(len(v),1));st=np.abs(v[:,0])<.034;c[st&(v[:,1]>H[1]+.075)]=V(.55,.04,.03);inn=shell(v+n*.03)<.02;c[(v[:,1]<H[1]-.105)]=V(.03,.03,.03);y=v[:,1]-H[1];sb=np.abs(y+.045-.25*np.clip(v[:,2]-H[2]+.05,0,1))<.012;c[sb&(v[:,2]>H[2]-.08)]=V(.55,.04,.03);c[(np.abs(y+.078)<.0125)&(np.abs(v[:,0])<.041)&(v[:,2]<H[2])]=V(.02,.02,.02);out['helmet_'+K]=pack(v*Z,n,t,c=c)
     vis=lambda p:np.maximum(ell(p,H+V(0,.03,.005),V(.1285,.14,.156)),np.maximum(np.abs(p[...,1]-H[1]-.022)-.06,p[...,2]-H[2]-.03));v,n,t=mesh(vis,H-.2,H+.2,.01);out['visor_'+K]=pack(v*Z,n,t)
     out['j_'+K]={k:[(a*Z).tolist() for a in b] for k,b in B.items()}
 human(False,'hugo');human(True,'lena')
@@ -105,12 +140,6 @@ def sheep(graze):
 sheep(0);sheep(1)
 # ---------------- les voitures ----------------
 import fast_simplification as FS
-def deci(f,v,t,n):
-    v2,t2=FS.simplify(v.astype('f4'),t.astype('i4'),target_count=n,agg=4);v2=v2.astype(float);e=.006;g=lambda p:np.concatenate([f(p[a:a+60000]) for a in range(0,len(p),60000)])
-    for _ in range(2):  # on recolle les sommets sur la surface
-        nr=np.stack([g(v2+e*np.eye(3)[i])-g(v2-e*np.eye(3)[i]) for i in range(3)],-1)/(2*e);nr/=np.maximum(np.linalg.norm(nr,axis=1,keepdims=True),1e-6);v2=v2-nr*np.clip(g(v2),-.02,.02)[:,None]
-    e=.012;nr=np.stack([g(v2+e*np.eye(3)[i])-g(v2-e*np.eye(3)[i]) for i in range(3)],-1);nr/=np.maximum(np.linalg.norm(nr,axis=1,keepdims=True),1e-6)
-    fn=np.cross(v2[t2[:,1]]-v2[t2[:,0]],v2[t2[:,2]]-v2[t2[:,0]]);bad=(fn*nr[t2[:,0]]).sum(1)<0;t2=t2.copy();t2[bad]=t2[bad][:,::-1];return v2,nr,t2
 def poly(P,x,y):
     P=np.array(P,float);d=np.full(x.shape,1e9);s=np.ones(x.shape)
     for i in range(len(P)):
@@ -277,4 +306,4 @@ for k,o in T.items():
 # rochers
 for j in range(3):
     s=np.array([[1,.7,.85],[.8,.9,1],[1.1,.55,.8]][j]);r_=np.random.default_rng(j+3);pl=[(a/np.linalg.norm(a),r_.uniform(.55,.8)) for a in r_.normal(size=(13,3))];f=lambda p:np.maximum.reduce([np.linalg.norm(p/s,axis=-1)*.8-.72]+[(p/s)@a-d for a,d in pl])-.05*n3(p*4+j*9)-.02*n3(p*11);v,n,t=mesh(f,(-1.2,-1,-1.2),(1.2,1.1,1.2),.10);a=np.abs(n);out[f'rock{j}']=pack(v,n,t);print('roc',len(t))
-json.dump(out,open(O+'models.json','w'));import os;print(os.path.getsize(O+'models.json')/1e6,'Mo')
+json.dump(out,open('/home/claude/build/models_raw.json','w'))  # puis lancer pack.py

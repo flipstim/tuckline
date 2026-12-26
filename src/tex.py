@@ -87,7 +87,21 @@ def tuft(name,kind,W=512,H=512):
                 for sd in(-1,1):
                     cc=np.array([.44,.31,.66])*t*r.uniform(.65,1.35)+r.uniform(0,.05);x.set_source_rgb(*np.clip(cc,0,1));x.arc(p[0]+sd*ww*.6+r.normal(),p[1]+r.normal(),r.uniform(2.2,4.2),0,7);x.fill()
     a=np.frombuffer(bytes(s.get_data()),'uint8').reshape(H,W,4).astype('f4')/255;al=a[...,3];c=a[...,:3]/np.maximum(al,1e-3)[...,None];ix=edt(al<.5,return_distances=False,return_indices=True);cv2.imwrite(O+name,(np.dstack([c[ix[0],ix[1]],al])*255).astype('uint8'))
-tuft('t_grass.png','grass');tuft('t_dry.png','dry');tuft('t_lav.png','lav')
+def tall(name,seed,cols,seeds,W=1024,H=1024):
+    s=cairo.ImageSurface(cairo.FORMAT_ARGB32,W,H);x=cairo.Context(s);r=np.random.default_rng(seed);x.set_line_cap(1);N=300
+    for j in range(N):
+        d=j/N;bx=np.clip(W*(.5+.40*(2*r.random()-1)*r.random()**.35),40,W-40);ht=H*r.uniform(.25,.93)*(1-.30*abs(bx/W-.5)*2)*(.62+.38*d);lean=r.normal()*.20+(bx/W-.5)*.55;c=np.array(cols[r.integers(len(cols))])*r.uniform(.75,1.2)*(.55+.45*d);hd=r.random()<seeds and ht>H*.45;w=r.uniform(3.2,5.2) if hd else r.uniform(5,10)
+        bend=lean*r.uniform(1.0,2.4);p=[];n_=16
+        for u in np.linspace(0,1,n_):p.append((np.clip(bx+ht*(lean*.35*u+bend*.42*u**2.6),8,W-8),H-ht*(u-.10*abs(bend)*u**3)))
+        for q in range(n_-1):
+            u=q/(n_-1);k=.40+.75*u;x.set_source_rgb(*np.clip(c*k,0,1));x.set_line_width(max(2.0,w*(1-.55*u if hd else 1-u**2)));x.move_to(*p[q]);x.line_to(*p[q+1]);x.stroke()
+        if hd:
+            D=np.array(p[-1])-np.array(p[-4]);D/=np.linalg.norm(D)+1e-6;Pn=np.array([-D[1],D[0]]);L=r.uniform(70,150);sc=np.array(cols[0])*r.uniform(1.0,1.35)
+            for m_ in range(46):
+                u=m_/46;b0=np.array(p[-1])+D*(L*(.45-u));wd=(10+9*r.random())*np.sin(np.pi*(u*.9+.08));sd=r.choice([-1,1]);e_=b0+Pn*sd*wd+D*r.uniform(6,18);x.set_source_rgb(*np.clip(sc*r.uniform(.75,1.2),0,1));x.set_line_width(r.uniform(2.2,4.2));x.move_to(*b0);x.line_to(*e_);x.stroke()
+    a=np.frombuffer(bytes(s.get_data()),'uint8').reshape(H,W,4).astype('f4')/255;al=a[...,3];c=a[...,:3]/np.maximum(al,1e-3)[...,None];ix=edt(al<.5,return_distances=False,return_indices=True);cv2.imwrite(O+name,(np.dstack([c[ix[0],ix[1]],al])*255).astype('uint8'))
+tall('t_dry.png',3,[(.86,.70,.42),(.78,.60,.33),(.66,.52,.28),(.58,.54,.27)],.42);tall('t_grass.png',5,[(.50,.56,.24),(.42,.50,.19),(.62,.60,.30),(.36,.45,.17)],.16)
+tuft('t_lav.png','lav')
 
 # bois de facade : planches verticales, 2 m
 X,Y=np.meshgrid(np.arange(n)/n,np.arange(n)/n);nb=11;ib=(X*nb).astype(int);u=(X*nb)%1;of=R.random(nb)[ib];gr=fbm(n,1.5,3,500,101,.06,1);kn=fbm(n,1.9,2,60,103,.35,1)
