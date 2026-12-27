@@ -37,6 +37,9 @@ export const boost=()=>{whoosh(0,1.1,.9);tone({f:110,f2:330,d:.45,v:.20,type:'sa
 export const ready_=()=>{tone({f:660,d:.12,type:'triangle',v:.09,wet:.4});tone({f:990,d:.2,type:'triangle',v:.09,at:.09,wet:.5})};
 export const beep=(f,d=.12,type='triangle',v=.12)=>tone({f,d,type,v,wet:.4});
 export const bonus=m=>{[0,4,7].forEach((k,i)=>tone({f:523*2**((k+Math.min(m,8))/12),d:.22,type:'triangle',v:.10,at:i*.055,wet:.5}))};
+/* la glisse monte d'un niveau, puis se relâche */
+export const charge=n=>{const f=[0,440,587,880][n];tone({f,f2:f*1.12,d:.16,type:'triangle',v:.09,wet:.4});if(n>2)tone({f:f*1.5,d:.22,type:'triangle',v:.07,at:.07,wet:.5})};
+export const slip=n=>{whoosh(0,.45+.25*n,.45+.12*n);tone({f:120+30*n,f2:260+90*n,d:.20+.08*n,v:.07+.03*n,type:'sawtooth',lp:900,wet:.3})};
 export const push=()=>{burst({f:420,d:.05,v:.35,q:.8});burst({f:2400,f2:1200,d:.26,v:.16,q:.7,a:.03,at:.03})};
 export const land=()=>burst({f:300,d:.07,v:.25,q:1.5});
 export function hit(kind,k,pan=0){if(!ac)return;const n=ac.currentTime;if(n-(last[kind]||-1)<(kind==='corps'?.10:.06))return;last[kind]=n;
