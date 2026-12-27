@@ -112,12 +112,8 @@ const EN={
  "À propos":"About",
  "Fermer":"Close",
  "Version %":"Version %",
- "Version":"Version",
- "aperçu":"preview",
- "Publiée le %":"Released on %",
  "Recherche de la version…":"Checking the version…",
  "Version indisponible hors connexion":"Version unavailable offline",
- "Voir toutes les versions":"See all releases",
  "Avec three.js, ez-tree et la police Overpass.":"Made with three.js, ez-tree and the Overpass typeface.",
  "Trois cols, une planche, une course.":"Three passes, one board, one race."};
 const ES={
@@ -233,12 +229,8 @@ const ES={
  "À propos":"Acerca de",
  "Fermer":"Cerrar",
  "Version %":"Versión %",
- "Version":"Versión",
- "aperçu":"vista previa",
- "Publiée le %":"Publicada el %",
  "Recherche de la version…":"Buscando la versión…",
  "Version indisponible hors connexion":"Versión no disponible sin conexión",
- "Voir toutes les versions":"Ver todas las versiones",
  "Avec three.js, ez-tree et la police Overpass.":"Hecho con three.js, ez-tree y la tipografía Overpass.",
  "Trois cols, une planche, une course.":"Tres puertos, una tabla, una carrera."};
 const EU={
@@ -354,12 +346,8 @@ const EU={
  "À propos":"Honi buruz",
  "Fermer":"Itxi",
  "Version %":"% bertsioa",
- "Version":"Bertsioa",
- "aperçu":"aurrebista",
- "Publiée le %":"Argitaratze-data: %",
  "Recherche de la version…":"Bertsioa bilatzen…",
  "Version indisponible hors connexion":"Bertsioa ez dago eskuragarri konexiorik gabe",
- "Voir toutes les versions":"Ikusi bertsio guztiak",
  "Avec three.js, ez-tree et la police Overpass.":"three.js, ez-tree eta Overpass letra-tipoarekin egina.",
  "Trois cols, une planche, une course.":"Hiru mendate, ohol bat, lasterketa bat."};
 /* langues proposées, chacune écrite dans sa propre langue */
@@ -367,9 +355,6 @@ export const LANGS=[['fr','Français'],['es','Español'],['en','English'],['eu',
 const ALL={en:EN,es:ES,eu:EU};
 /* langue du navigateur si le jeu la parle, anglais sinon */
 export const guess=()=>{for(const l of navigator.languages||[navigator.language||'fr']){const c=l.slice(0,2).toLowerCase();if(LANGS.some(q=>q[0]===c))return c}return'en'};
-/* date en toutes lettres ; le basque, que certains navigateurs ne connaissent pas, est écrit à la main */
-const HIL=['urtarril','otsail','martxo','apiril','maiatz','ekain','uztail','abuztu','irail','urri','azaro','abendu'];
-export const day=d=>{d=new Date(d);const n=d.getDate();return lang==='eu'?`${d.getFullYear()}ko ${HIL[d.getMonth()]}aren ${n}${n%20===11?'':'a'}`:d.toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric'})};
 let lang='fr';
 export const getLang=()=>lang;
 export const tr=(s,v)=>{const t=ALL[lang]?.[s]??s;return v===undefined?t:t.replace('%',v)};
