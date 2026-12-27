@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/flipstim/tuckline/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### 🚀 Features
+
+* add a committed tuck, a timed start and adaptive resolution ([#15](https://github.com/flipstim/tuckline/issues/15)) ([e550451](https://github.com/flipstim/tuckline/commit/e550451b51cc59b112e770a6f77d24460a16b954))
+* add draped rider outfits, a boost gauge and gamepad controls ([#13](https://github.com/flipstim/tuckline/issues/13)) ([759782d](https://github.com/flipstim/tuckline/commit/759782df2e14d96375881e01b04370a74709c49a))
+* add languages, an about dialog, charged slides and bend signs ([#16](https://github.com/flipstim/tuckline/issues/16)) ([0f4cf1a](https://github.com/flipstim/tuckline/commit/0f4cf1a99577c5a176733a95c451842a28acfd3f))
+* add the Tuckline logo, favicon and app icons ([#11](https://github.com/flipstim/tuckline/issues/11)) ([06be5f5](https://github.com/flipstim/tuckline/commit/06be5f50cfbfabb4427636fd51413dbfc38c7079))
+* add tuck cloth shapes, a modeled board and cars that avoid herds ([#14](https://github.com/flipstim/tuckline/issues/14)) ([02a6447](https://github.com/flipstim/tuckline/commit/02a6447005791b78848f55253bcfa2bd84ae585a))
+
+
+### 🐛 Bug Fixes
+
+* drop the release link and date from the about dialog ([#17](https://github.com/flipstim/tuckline/issues/17)) ([443e115](https://github.com/flipstim/tuckline/commit/443e115d67bdb1c6ae983a5f542881509031e01f))
+
 ## [0.2.0](https://github.com/flipstim/tuckline/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 
