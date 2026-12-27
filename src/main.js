@@ -2,7 +2,7 @@ import * as T from 'three';
 import * as gfx from './gfx.js';
 import * as snd from './sound.js';
 import {Fall} from './fall.js';
-import {tr,setLang,getLang,LANGS,guess,day} from './text.js';
+import {tr,setLang,getLang,LANGS,guess} from './text.js';
 import {governor} from './quality.js';
 import {clamp,mix,smooth,rng,makeTrack,ST,PRE} from './track.js';
 const {scene,cam}=gfx;
@@ -200,10 +200,9 @@ $('who').onclick=e=>{const b=e.target.closest('button');if(!b)return;pers=+b.dat
 $('lang').replaceChildren(...LANGS.map(([l,n])=>{const b=document.createElement('button');b.dataset.l=b.lang=l;b.textContent=n;return b}));
 $('lang').onclick=e=>{const l=e.target.closest('button')?.dataset.l;if(!l||l===getLang())return;store.set('lang',l);setLang(l);labels();roads();load(R)};
 /* ---- À propos : la version vient de la dernière publiée sur GitHub, gardée six heures en mémoire ---- */
-const REL='https://github.com/flipstim/tuckline/releases';let rel=store.get('version',null),relS=rel?'ok':'';
-function about(){const m=document.querySelector('meta[name=apercu]')?.content,v=$('ver'),d=$('verd');v.textContent=rel?tr('Version %',rel.v):m?tr('Version %',m):relS==='non'?tr('Version indisponible hors connexion'):tr('Recherche de la version…');
- d.textContent=rel?.d?tr('Publiée le %',day(rel.d)):!rel&&m&&relS==='non'?tr('aperçu'):'';d.hidden=!d.textContent;$('verl').href=rel?.u||REL}
-async function version(){if(rel&&Date.now()-rel.at<216e5)return;try{const r=await fetch('https://api.github.com/repos/flipstim/tuckline/releases/latest',{headers:{accept:'application/vnd.github+json'},signal:AbortSignal.timeout(6000)});if(!r.ok)throw 0;const j=await r.json(),v=String(j.tag_name||'').replace(/^v/,'');if(!/^\d+\.\d+/.test(v))throw 0;rel={v,d:j.published_at,u:String(j.html_url||'').startsWith(REL)?j.html_url:REL,at:Date.now()};store.set('version',rel);relS='ok'}catch{if(!rel)relS='non'}about()}
+let rel=store.get('version',null),relS='';
+function about(){const m=document.querySelector('meta[name=apercu]')?.content,v=rel?.v||m;$('ver').textContent=v?tr('Version %',v):relS?tr('Version indisponible hors connexion'):tr('Recherche de la version…')}
+async function version(){if(rel&&Date.now()-rel.at<216e5)return;try{const r=await fetch('https://api.github.com/repos/flipstim/tuckline/releases/latest',{headers:{accept:'application/vnd.github+json'},signal:AbortSignal.timeout(6000)});if(!r.ok)throw 0;const v=String((await r.json()).tag_name||'').replace(/^v/,'');if(!/^\d+\.\d+/.test(v))throw 0;rel={v,at:Date.now()};store.set('version',rel)}catch{relS='non'}about()}
 $('abt').onclick=()=>{opts(false);$('about').showModal();about();version()};$('abx').onclick=()=>$('about').close();$('about').onclick=e=>{if(e.target===$('about'))$('about').close()};$('about').addEventListener('close',()=>$('cog').focus());
 $('qual').onclick=()=>{tier=tier==='haute'?'legere':'haute';store.set('tier',tier);gfx.init(tier);build(R);labels()};
 $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch?.(()=>{})};
