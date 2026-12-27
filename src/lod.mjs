@@ -7,7 +7,7 @@ import { MeshoptSimplifier as S } from 'meshoptimizer';
 const [, , IN, OUT, RIDERS] = process.argv;
 /* skateurs fabriqués par riders/asm.py : tableaux bruts, quantifiés ici */
 const RD = RIDERS ? JSON.parse(fs.readFileSync(RIDERS)) : {}, raw = (s, T) => { const b = Buffer.from(s, 'base64'); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
-const want = { hugo: [56000, 9000], lena: [54000, 9000], board: [8000, 1800], hair: [6000, 1500], helmet_hugo: [7000, 1500], helmet_lena: [7000, 1500],
+const want = { hugo: [56000, 9000], lena: [54000, 9000], board: [20000, 1800], hair: [6000, 1500], helmet_hugo: [7000, 1500], helmet_lena: [7000, 1500],
   sheep0: [7000, 1500], sheep1: [7000, 1500], hatch: [14000, 3500], suv: [14000, 3500], van: [14000, 3500], wheel: [2400, 500],
   rock0: [1000, 160], rock1: [1000, 160], rock2: [1000, 160], t_bush0_b: [1500], t_aspen0_b: [1900], t_olive0_b: [2200], t_oak0_b: [1700] };
 await S.ready;
@@ -36,7 +36,7 @@ for (const k in md.h) {
     for (let c = 0; c < n; c++) {
       const a = take(m.nv), b = by > 1 ? take(m.nv) : null;
       let v = 0;
-      for (let i = 0; i < m.nv; i++) { const z = a[i] | (b ? b[i] << 8 : 0); v = (((v + (z & 1 ? -(z + 1) / 2 : z / 2)) % M) + M) % M; o[i * n + c] = q === 'n' && v > 127 ? v - 256 : v; }
+      for (let i = 0; i < m.nv; i++) { const z = a[i] | (b ? b[i] << 8 : 0); v = (((v + (z & 1 ? -(z + 1) / 2 : z / 2)) % M) + M) % M; o[i * n + c] = (q === 'n' || q === 'zn') && v > 127 ? v - 256 : v; }
     }
     A[q] = [o, n, by];
   }
@@ -45,11 +45,11 @@ for (const k in md.h) {
     p.forEach((v, i) => { lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v); });
     const sc = Math.max(...hi.map((v, i) => v - lo[i])) / 16383;
     ix = raw(q.i, Uint32Array);
-    m = { lo, sc, nv: q.nv, nt: ix.length / 3, a: [['p', 3, 2], ['n', 3, 1], ['c', 3, 1], ['r', 1, 1], ['si', 4, 1], ['sw', 4, 1], ['d', 3, 2]] };
-    for (const [n, w, by] of m.a) A[n] = [n === 'p' ? p.map((v, i) => Math.round((v - lo[i % 3]) / sc)) : n === 'n' ? f('n').map((v) => Math.round(v * 127)) : n === 'd' ? o.map((v, i) => Math.round((v - p[i]) / 0.0005) + 1000) : f(n), w, by];
+    m = { lo, sc, nv: q.nv, nt: ix.length / 3, a: q.a ?? [['p', 3, 2], ['n', 3, 1], ['c', 3, 1], ['r', 1, 1], ['si', 4, 1], ['sw', 4, 1], ['d', 3, 2], ['z', 3, 2], ['zn', 3, 1]] };
+    for (const [n, w, by] of m.a) A[n] = [n === 'p' ? p.map((v, i) => Math.round((v - lo[i % 3]) / sc)) : n === 'n' || n === 'zn' ? f(n).map((v) => Math.round(v * 127)) : n === 'z' ? f('z').map((v, i) => Math.round((v - p[i]) / 0.0005) + 1000) : n === 'd' ? o.map((v, i) => Math.round((v - p[i]) / 0.0005) + 1000) : f(n), w, by];
   }
   const pos = A.p[0].map((v) => v * m.sc), at2 = [], w = [];
-  for (const [q, g] of [['c', 1.2 / 255], ['uv', 0.4 / 8191], ...(RD[k] ? [['n', 0.05 / 127]] : [])]) if (A[q]) at2.push([...A[q], g]);
+  for (const [q, g] of [['c', 1.2 / 255], ['uv', 0.4 / 8191], ...(RD[k]?.n ? [['n', 0.05 / 127], ['z', 0.0003]] : [])]) if (A[q]) at2.push([...A[q], g]);
   const st = at2.reduce((s, a) => s + a[1], 0), attr = new Float32Array(m.nv * Math.max(1, st));
   let off = 0;
   for (const [o, n, , g] of at2) { for (let i = 0; i < m.nv; i++) for (let c = 0; c < n; c++) attr[i * st + off + c] = o[i * n + c] * g; for (let c = 0; c < n; c++) w.push(0.5); off += n; }

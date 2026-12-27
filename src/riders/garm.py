@@ -15,13 +15,13 @@ def body(F,Z):
         add('ft'+S,m(J['ank']+V(0,-.018,.030)),'ft'+S,m(J['ank']+V(.004,-.050,-.11)),.064,.046);add('ft'+S,m(J['ank']+V(0,.015,.02)),'ft'+S,m(J['ank']+V(0,.05,.012)),.060,.052);add('ft'+S,m(J['ank']+V(0,-1.09,-.03)),'ft'+S,m(J['ank']+V(0,-1.09,-.031)),1.,1.)
     return c,J,dr
 def garments(K):
-    F=K=='lena';Z=.955 if F else 1.;A=.87 if F else 1.;cols,J,dr=body(F,Z);rig=Rig(K,Z);HEM=.885;SL=.175 if F else .215;Mx=lambda p:np.stack([np.abs(p[...,0]),p[...,1],p[...,2]],-1);smx=lambda a,b,k:-sm(-a,-b,k)
+    F=K=='lena';Z=.955 if F else 1.;A=.87 if F else 1.;cols,J,dr=body(F,Z);rig=Rig(K,Z);HEM=.838;SL=.175 if F else .215;Mx=lambda p:np.stack([np.abs(p[...,0]),p[...,1],p[...,2]],-1);smx=lambda a,b,k:-sm(-a,-b,k)
     ys_=np.linspace(0,1.6,65);cub=lambda a,b:Pc(a,b)(np.clip(ys_,a[0],a[-1]))
     def tube(p,hx,hz):y=p[...,1];X=np.interp(y,ys_,hx);Q=np.interp(y,ys_,hz);k0=np.sqrt((p[...,0]/X)**2+(p[...,2]/Q)**2);k1=np.sqrt((p[...,0]/X**2)**2+(p[...,2]/Q**2)**2);return k0*(k0-1)/np.maximum(k1,1e-5)
-    LX=cub([.0,.12,.30,.50,.70,.86],[.084,.083,.082,.086,.097,.104]) if F else cub([.0,.12,.30,.50,.70,.86],[.092,.090,.086,.090,.100,.107]);LZ=LX*1.10
+    LX=cub([.0,.12,.30,.50,.70,.86],[.076,.075,.076,.083,.097,.104]) if F else cub([.0,.12,.30,.50,.70,.86],[.080,.079,.079,.087,.100,.107]);LZ=LX*1.10
     def legs(p):
         q=Mx(p);y=q[...,1];l=q-np.stack([np.interp(y,[.05,.5,.93],[.122,.126,.100]),0*y,np.interp(y,[.05,.30,.5,.93],[.010,.018,-.008,.004])],-1);d=smx(tube(l,LX,LZ),y-.90,.05);d=sm(d,ell(p,V(0,.965,.014),V(.172 if F else .166,.14,.132 if F else .125)),.045);return sm(d,ell(q,V(.07,.90,.055),V(.094,.10,.085)),.04)
-    SY=[.80,.90,1.02,1.15,1.28,1.38,1.46];SX=cub(SY,[.212,.205,.184,.168,.170,.160,.13] if F else [.212,.208,.200,.198,.203,.194,.15]);SZ=cub(SY,[.162,.158,.142,.132,.142,.122,.09] if F else [.156,.153,.146,.146,.152,.130,.095])
+    SY=[.78,.90,1.02,1.15,1.28,1.38,1.46];SX=cub(SY,[.212,.205,.184,.168,.170,.160,.13] if F else [.212,.208,.200,.198,.203,.194,.15]);SZ=cub(SY,[.162,.158,.142,.132,.142,.122,.09] if F else [.156,.153,.146,.146,.152,.130,.095])
     def top(p):
         q=Mx(p);d=smx(tube(p,SX,SZ),p[...,1]-1.405,.06)
         if F:d=sm(d,ell(q,V(.066,1.305,-.066),V(.080,.080,.068)),.05)
@@ -32,17 +32,17 @@ def garments(K):
     v=v*Z;JJ=dict(bones={n:(V(*POSE[K]['j'][n][0]),V(*POSE[K]['j'][n][1])) for n in NAMES},rs={'chest':.75,'pelvis':.8});ix,w=skin(v,JJ,.036);
     # pantalon : pas de lien avec le buste ni les bras
     bad=~np.isin(ix,[0,3,4,5,6,7,8]);w=np.where(bad,0,w);w/=w.sum(1,keepdims=True);ix,w=smoothw(ix,w,t,8);pk=np.clip((v[:,1]/Z-.955)/.03,0,1)*.25
-    Lk=lambda m,d:1+.035*d[:,1]*np.clip((.62-m[:,1]/Z)/.2,0,1)+.02*d[:,1]
-    x=drape(v,t,rig,ix,w,cols,pk,Lk,2.2,u1=UP);res['pant']=(v,t,x,ix,w)
+    Lk=lambda m,d:1+.035*d[:,1]*np.clip((.62-m[:,1]/Z)/.2,0,1)+.02*d[:,1]-.17*(1-d[:,1])*np.clip((m[:,1]/Z-.945)/.03,0,1)
+    x=drape(v,t,rig,ix,w,cols,pk,Lk,2.2,u1=UP);x2=drape(v,t,rig,ix,w,cols,pk,Lk,2.2,u1=2.,u0=UP,x0=x,frames=(2,80,90));res['pant']=(v,t,x,ix,w,x2)
     # t-shirt
-    v,t=iso(top,(-.56,.74,-.24),(.56,1.60,.24),.012);q=Mx(v);s=(q-J['sh'])@dr;arm=(q[:,0]>J['sh'][0]-.02)&(np.abs((q-J['sh'])[:,:2]@np.array([-dr[1],dr[0]]))<.14)&(s>.05)&(tube(v,SX,SZ)>.02)
+    v,t=iso(top,(-.56,.70,-.26),(.56,1.60,.26),.012);q=Mx(v);s=(q-J['sh'])@dr;arm=(q[:,0]>J['sh'][0]-.02)&(np.abs((q-J['sh'])[:,:2]@np.array([-dr[1],dr[0]]))<.14)&(s>.05)&(tube(v,SX,SZ)>.02)
     v,t=clip(v,t,np.where(arm,SL-s,1.));v,t=clip(v,t,v[:,1]-HEM);v,t=clip(v,t,np.linalg.norm((v-V(0,1.50,.004))*V(1,.80,1),axis=-1)-.070);v,t=remesh(v,t,.0088);v=v*Z
     ix,w=skin(v,JJ,.036);bad=np.isin(ix,[2,3,4,5,6,7,8,11,14]);w=np.where(bad,1e-9,w);w/=w.sum(1,keepdims=True);
     # la manche suit le bras jusqu'à l'aisselle, sans rester collée au buste
     q=Mx(v/Z);s=(q-J['sh'])@dr;W=np.zeros((len(v),15));np.put_along_axis(W,ix,w,1);b=np.clip((tube(v/Z,SX,SZ)-.004)/.022,0,1)*np.clip((s-.01)/.05,0,1);W*=1-b[:,None];W[np.arange(len(v)),np.where(v[:,0]>0,IDX['uaR'],IDX['uaL'])]+=b;ix=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,ix,1);w/=w.sum(1,keepdims=True);ix,w=smoothw(ix,w,t,5)
     nk=np.linalg.norm((v/Z-V(0,1.50,.004))*V(1,.80,1),axis=-1)-.070;pk=np.clip(1-nk/.018,0,1)*.12
     Lk=lambda m,d:1+.012*d[:,1]
-    x=drape(v,t,rig,ix,w,[(*c[:4],c[4]+g,c[5]+g) for c in cols if c[4]<.9 for g in[.020*Z if c[0] in(0,3,6) else 0]],pk,Lk,1.0,u1=US,hem=lambda m:m[:,1]/Z<HEM+.03);res['shirt']=(v,t,x,ix,w)
+    x=drape(v,t,rig,ix,w,[(*c[:4],c[4]+g,c[5]+g) for c in cols if c[4]<.9 for g in[.020*Z if c[0] in(0,3,6) else 0]],pk,Lk,1.0,u1=US,hem=lambda m:m[:,1]/Z<HEM+.03);x2=drape(v,t,rig,ix,w,[(*c[:4],c[4]+g,c[5]+g) for c in cols if c[4]<.9 for g in[.020*Z if c[0] in(0,3,6) else 0]],pk*2.5,Lk,1.6,u1=2.,u0=US,x0=x,frames=(2,90,100),hem=lambda m:m[:,1]/Z<HEM+.03);res['shirt']=(v,t,x,ix,w,x2)
     return res,rig,cols,J,dr
 def view(res,name,size=1000,cols=None,rig=None,u=1.):  # contrôle : rendu ombré par lancer de rayons
     import cv2,trimesh;from trimesh.ray.ray_pyembree import RayMeshIntersector as RI

@@ -39,18 +39,21 @@ def vnorm(v,t):
     return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
 class Rig:
     def __init__(s,K,Z):
-        s.j=np.array([POSE[K]['j'][n][0] for n in NAMES]);a=np.array(POSE[K]['ride']);s.p=a[:,:3];s.q=a[:,3:]
-    def at(s,u):  # u : 0 repos, 1 position de descente
-        q=np.array([Slerp([0,1],Ro.from_quat([[0,0,0,1],x]))(u).as_quat() for x in s.q]);loc={};P=np.zeros((15,3));R=Ro.from_quat(q).as_matrix();R1=Ro.from_quat(s.q).as_matrix()
+        s.j=np.array([POSE[K]['j'][n][0] for n in NAMES]);a=np.array(POSE[K]['ride']);s.p=a[:,:3];s.q=a[:,3:];a=np.array(POSE[K]['tuck']);s.p2=a[:,:3];s.q2=a[:,3:]
+    def at(s,u):  # u : 0 repos, 1 position de descente, 2 schuss
+        if u>1:return s.path(s.q,s.p,s.q2,s.p2,u-1)
+        return s.path(np.tile([0,0,0,1.],(15,1)),s.j,s.q,s.p,u)
+    def path(s,qa,pa,qb,pb,u):
+        q=np.array([Slerp([0,1],Ro.from_quat([y,x]))(u).as_quat() for y,x in zip(qa,qb)]);P=np.zeros((15,3));R=Ro.from_quat(q).as_matrix();R1=Ro.from_quat(qb).as_matrix();R0=Ro.from_quat(qa).as_matrix()
         # positions : on suit la chaîne pour garder la longueur des membres
-        par={1:0,2:1,3:0,4:3,5:4,6:0,7:6,8:7,9:1,10:9,11:10,12:1,13:12,14:13};P[0]=s.j[0]*(1-u)+s.p[0]*u
+        par={1:0,2:1,3:0,4:3,5:4,6:0,7:6,8:7,9:1,10:9,11:10,12:1,13:12,14:13};P[0]=pa[0]*(1-u)+pb[0]*u
         for b in range(1,15):
-            a=par[b];l1=R1[a].T@(s.p[b]-s.p[a]);l0=s.j[b]-s.j[a];P[b]=P[a]+R[a]@(l0*(1-u)+l1*u)
+            a=par[b];l1=R1[a].T@(pb[b]-pb[a]);l0=R0[a].T@(pa[b]-pa[a]);P[b]=P[a]+R[a]@(l0*(1-u)+l1*u)
         return R,P
     def mats(s,u,ix,w):
         R,P=s.at(u);M=np.einsum('vk,vkij->vij',w,R[ix]);T=np.einsum('vk,vki->vi',w,P[ix]-np.einsum('kij,kj->ki',R,s.j)[ix]);return M,T
-def drape(v,t,rig,ix,w,cols,pk,Lk,wind,under=None,h=.0085,frames=(14,75,110),bend=6e-4,stretch=2e-8,selfd=.0065,hem=None,u1=1.):
-    nv=len(v);fr=np.concatenate([np.zeros(frames[0]),np.linspace(0,u1,frames[1]),np.full(frames[2],u1)]);cache={}
+def drape(v,t,rig,ix,w,cols,pk,Lk,wind,under=None,h=.0085,frames=(14,75,110),bend=6e-4,stretch=2e-8,selfd=.0065,hem=None,u1=1.,u0=0.,x0=None):
+    nv=len(v);fr=np.concatenate([np.full(frames[0],u0),np.linspace(u0,u1,frames[1]),np.full(frames[2],u1)]);cache={}
     C=np.zeros((len(fr),len(cols),8),'f4');Pn=np.zeros((len(fr),nv,3),'f4')
     for k,u in enumerate(fr):
         if u not in cache:
@@ -59,7 +62,7 @@ def drape(v,t,rig,ix,w,cols,pk,Lk,wind,under=None,h=.0085,frames=(14,75,110),ben
         C[k],Pn[k]=cache[u]
     E,_,_=edges(t);B=bends(t);l=lambda e:np.linalg.norm(v[e[:,0]]-v[e[:,1]],axis=1);mid=(v[E[:,0]]+v[E[:,1]])/2;d=np.abs(v[E[:,0]]-v[E[:,1]]);d/=np.linalg.norm(d,axis=1,keepdims=True)
     LE=l(E)*Lk(mid,d);LB=l(B)*.97;EE=np.concatenate([E,B]).astype('i4');LL=np.concatenate([LE,LB]).astype('f4');CA=np.concatenate([np.full(len(E),stretch),np.where(hem((v[B[:,0]]+v[B[:,1]])/2),2e-5,bend) if hem else np.full(len(B),bend)]).astype('f4');o=np.random.default_rng(1).permutation(len(E));o=np.concatenate([o,len(E)+np.random.default_rng(2).permutation(len(B))]);EE=EE[o].copy();LL=LL[o].copy();CA=CA[o].copy()
-    x=np.ascontiguousarray(Pn[0].copy());r0=np.ascontiguousarray(v.astype('f4'));cp,cn=(np.ascontiguousarray(a.astype('f4')) for a in (under if under else (np.zeros((1,3)),np.zeros((1,3)))))
+    x=np.ascontiguousarray(Pn[0].copy() if x0 is None else x0.astype('f4'));r0=np.ascontiguousarray(v.astype('f4'));cp,cn=(np.ascontiguousarray(a.astype('f4')) for a in (under if under else (np.zeros((1,3)),np.zeros((1,3)))))
     t0=time.time();LIB.run(nv,fp(x),fp(r0),len(EE),ip(EE),fp(LL),fp(CA),len(fr),len(cols),fp(C),fp(Pn),fp(np.ascontiguousarray(pk.astype('f4'))),len(cp) if under else 0,fp(cp),fp(cn),frames[0]+frames[1]-6,ctypes.c_float(wind),ctypes.c_float(selfd),22);print('  drapé',nv,round(time.time()-t0,1),'s',np.isfinite(x).all(),flush=True);return x.astype(float)
 def relax(v,t,k=1,lam=.5):
     E,_,_=edges(t)

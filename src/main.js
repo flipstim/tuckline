@@ -21,9 +21,9 @@ const ROADS=[
 const WHO=[{name:'Hugo',kind:'hugo',past:'Hugo doublé'},{name:'Léna',kind:'lena',past:'Léna doublée'}];let pers=store.get('perso',0)?1:0,duo=[];
 /* tu prends l'un, l'autre devient ton adversaire */
 const cast=()=>{me=duo[pers];foe=duo[1-pers];me.dye(false);foe.dye(true);for(const b of document.querySelectorAll('#who button'))b.setAttribute('aria-pressed',+b.dataset.w===pers);info()};
-let trk,R,sheep=[],me,foe,cars=[],tier=store.get('tier',matchMedia('(pointer:coarse)').matches||innerWidth<700?'legere':'haute');
-function build(r){R=r;trk=gfx.build(r);for(const q of sheep)scene.remove(q.o);sheep=[];const g=rng(R.seed+70);
- for(let s=430;s<R.len-150;s+=mix(420,650,g())){const sg=g()<.5?-1:1;for(let j=0;j<4;j++){const o=gfx.makeSheep(sheep.length),q={s:s+g()*7,d:sg*mix(.9,5.6,(j+g()*.6)/3.6),o,ph:g()*9};trk.pos(q.s,q.d,o.position);o.position.y+=.03;o.rotation.y=g()*6;o.scale.setScalar(mix(.9,1.08,g()));scene.add(o);sheep.push(q)}}}
+let trk,R,sheep=[],herds=[],me,foe,cars=[],tier=store.get('tier',matchMedia('(pointer:coarse)').matches||innerWidth<700?'legere':'haute');
+function build(r){R=r;trk=gfx.build(r);for(const q of sheep)scene.remove(q.o);sheep=[];herds=[];const g=rng(R.seed+70);
+ for(let s=430;s<R.len-150;s+=mix(420,650,g())){const sg=g()<.5?-1:1;herds.push({a:s-1,b:s+8,sg});for(let j=0;j<4;j++){const o=gfx.makeSheep(sheep.length),q={s:s+g()*7,d:sg*mix(.9,5.6,(j+g()*.6)/3.6),o,ph:g()*9};trk.pos(q.s,q.d,o.position);o.position.y+=.03;o.rotation.y=g()*6;o.scale.setScalar(mix(.9,1.08,g()));scene.add(o);sheep.push(q)}}}
 /* laisse le navigateur afficher le message avant le calcul du relief */
 function load(r){$('wait').hidden=false;requestAnimationFrame(()=>setTimeout(()=>{build(r);reset();$('wait').hidden=true},30))}
 
@@ -55,7 +55,7 @@ function gain(n,a){const g=Math.round(n*G.mult);G.pts+=g;G.mult=Math.min(8,G.mul
 function crash(w,kind,k){if(G.fall||G.safe>0)return;G.crashes++;G.mult=1;G.sp=0;G.slide=0;G.push=0;G.bo=0;G.dr=0;G.el=Math.max(0,G.el-.15);shake=calm?0:.7;rumble(kind==='car'?380:280,.95,.6);{/* poussière et débris au point de choc */trk.pos(G.s+.4,G.d,tv);tv.y+=.5;const th=trk.at(trk.th,G.s),c=G.v*.45;vel.set(Math.sin(th)*c,1.2,-Math.cos(th)*c);gfx.burst(kind==='sheep'?'dirt':'grit',tv,vel,kind==='sheep'?14:26);if(kind!=='sheep')gfx.burst('spark',tv,vel,10);for(let i=0;i<5;i++){const q=tv.clone();q.x+=(Math.random()-.5)*1.4;q.z+=(Math.random()-.5)*1.4;q.y-=.35;gfx.puff(q,.8,1)}}pop(w);snd.crash(kind);G.fall=1;G.ft=0;
  if(!me.seg)me.pose(.016,{crouch:.25,lean:0,speed:G.v});
  G.fo=new Fall(me,{vs:G.v*Math.cos(G.psi),vx:G.vd,up:1.2,rot:[4,0,0],yaw:-G.beta,psi:G.psi,...k,onHit(t,f,p){snd.hit(t,f,clamp(p.x*.3,-1,1));if(f>.25){trk.pos(G.s-p.z,G.d+p.x,tv);tv.y+=.15;gfx.puff(tv)}}});G.psi=G.lean=G.lv=G.beta=G.bv=G.st=0}
-function spawn(){const L=cars.filter(c=>c.on),c=cars.find(c=>!c.on);if(!c||L.length>=DIFF[diff].cars)return;const up=Math.random()<.6,s=G.s+mix(170,330,Math.random());if(s>trk.len-60||L.some(o=>Math.abs(o.s-s)<55))return;Object.assign(c,{on:true,s,d:up?-2.7:2.7,v:up?-mix(9,13,Math.random()):mix(6,9,Math.random()),up,passed:false,hit:false,v0:null});c.o.visible=true;c.r=0}
+function spawn(){const L=cars.filter(c=>c.on),c=cars.find(c=>!c.on);if(!c||L.length>=DIFF[diff].cars)return;const up=Math.random()<.6,s=G.s+mix(170,330,Math.random());if(s>trk.len-60||L.some(o=>Math.abs(o.s-s)<55)||herds.some(h=>s>h.a-32&&s<h.b+32))return;Object.assign(c,{on:true,s,d:up?-2.7:2.7,v:up?-mix(9,13,Math.random()):mix(6,9,Math.random()),up,passed:false,hit:false,v0:null,vd:0});c.o.visible=true;c.r=0}
 const UP=1.5; /* durée du relevé */
 const GE=14; /* pesanteur un peu forcée : les virages restent tenables au clavier */
 /* ressort amorti : w = vivacité, z = amorti (moins de 1 : léger dépassement, comme un corps) */
@@ -74,7 +74,9 @@ function step(dt){
   const off=Math.abs(G.d)>HALF,sl=I.slide&&G.v>6&&!G.done;if(sl&&!G.slide)G.sdir=Math.sign(I.x)||Math.sign(k)||1;G.slide=sl?1:0;
   G.st+=clamp(I.x-G.st,-7.5*dt,7.5*dt);
   spring(G,'beta','bv',sl?G.sdir*1.25:0,sl?11:8.5,sl?.8:.62,dt);const sb=Math.abs(Math.sin(G.beta));
-  const top=mix(I.tuck?.43:.63,.76,sb)*(1-.42*G.grav),hold=Math.atan(k*G.v*G.v/GE)*DIFF[diff].hold,back=-G.psi*clamp(G.v/9,.5,2.2)*(1-.75*Math.abs(G.st));
+  /* sans appui, la planche file tout droit : l'aide en virage et le redressement n'agissent qu'avec le joueur, ou juste après */
+  G.hd=I.x?.7:Math.max(0,(G.hd||0)-dt);const as=Math.abs(G.st),re=G.hd/.7*(1-smooth(.0012,.004,Math.abs(k)));
+  const top=mix(I.tuck?.43:.63,.76,sb)*(1-.42*G.grav),hold=Math.atan(k*G.v*G.v/GE)*DIFF[diff].hold*as,back=-G.psi*clamp(G.v/9,.5,2.2)*(as*.25+(1-as)*re);
   const wob=G.v>27&&I.tuck?Math.sin(G.t*21)*(G.v-27)*.006:0;
   spring(G,'lean','lv',clamp(G.st*top+hold+back,-top,top)+wob,I.tuck?8.5:11,.8,dt);
   /* rayon : équilibre de l'inclinaison à haute vitesse, butée des trucks à basse vitesse */
@@ -106,7 +108,12 @@ function step(dt){
  G.grav+=(gv-G.grav)*Math.min(1,dt*(gv?14:5));if(gv&&!G.fall)G.v-=1.6*dt;
  /* voitures et moutons */
  if(traffic&&!G.done&&(near-=dt)<0){near=mix(.9,2.4,Math.random())*DIFF[diff].every;spawn()}
- for(const c of cars)if(c.on){const ds=c.s-G.s,dd=Math.abs(c.d-G.d);c.v0??=c.v;/* les voitures freinent devant un skateur au sol */const stop=G.fall&&Math.abs(ds)<42&&dd<2.6&&(c.up?ds>1.5:ds<-1.5)&&!c.hit;const cv=Math.sign(c.v0)*Math.min(Math.abs(c.v0),Math.sqrt(6.5/Math.max(.004,Math.abs(trk.at(trk.k,c.s+(c.up?-9:9))))));/* elles contournent les chantiers */const wk=gfx.hz.find(h=>h.on&&h.t==='work'&&h.d*(c.up?-1:1)>0&&c.s>h.s-24&&c.s<h.s+h.len+24),cd=(c.up?-1:1)*(wk?.95:2.7);c.d+=clamp(cd-c.d,-1.6*dt,1.6*dt);c.v+=clamp((stop?0:cv)-c.v,-(stop?11:3)*dt,(stop?11:3)*dt);c.s+=c.v*dt;if(stop||(c.up&&ds>0&&ds<34&&dd<1.7&&!G.fall&&!G.done))snd.horn(clamp((c.d-G.d)*.2,-1,1),.9,stop?.3:.6);
+ for(const c of cars)if(c.on){const ds=c.s-G.s,dd=Math.abs(c.d-G.d);c.v0??=c.v;/* les voitures freinent devant un skateur au sol */const stop=G.fall&&Math.abs(ds)<42&&dd<2.6&&(c.up?ds>1.5:ds<-1.5)&&!c.hit;const cv=Math.sign(c.v0)*Math.min(Math.abs(c.v0),Math.sqrt(6.5/Math.max(.004,Math.abs(trk.at(trk.k,c.s+(c.up?-9:9))))));/* elles contournent les chantiers */const wk=gfx.hz.find(h=>h.on&&h.t==='work'&&h.d*(c.up?-1:1)>0&&c.s>h.s-24&&c.s<h.s+h.len+24),sd=c.up?-1:1;let cd=sd*(wk?.95:2.7),go=Math.abs(cv);
+  /* troupeau : elles ralentissent, le contournent par l'autre voie, et attendent si quelqu'un arrive en face */
+  for(const h of herds){const q=c.up?c.s-h.b:h.a-c.s;if(q>60||q<h.a-h.b-6)continue;const side=h.sg===sd;go=Math.min(go,Math.sqrt((side?20:42)+5*Math.max(0,q-3)));if(!side){if(q>0&&cars.some(o=>o.on&&o.up!==c.up&&Math.abs(o.d-c.d)<3&&o.s>h.a-24&&o.s<h.b+24))go=Math.min(go,Math.sqrt(6*Math.max(0,q-15)));continue}
+   if(q<24)cd=-sd*1.2;const busy=q>5&&(cars.some(o=>o.on&&o.up!==c.up&&(c.up?o.s<c.s&&o.s>h.a-45:o.s>c.s&&o.s<h.b+45))||(c.up&&[G,G.f].some(o=>o.s<c.s-1&&o.s>h.a-50)));if(busy){go=Math.min(go,Math.sqrt(6*Math.max(0,q-11)));if(q<24)cd=sd*2.7}}
+  for(const o of cars)if(o!==c&&o.on&&o.up===c.up){const q=(o.s-c.s)*sd;if(q>0&&q<26)go=Math.min(go,Math.abs(o.v)+Math.max(0,q-7)*.7)}
+  const vt=stop?0:Math.sign(c.v0)*go,br=stop?11:Math.abs(vt)<Math.abs(c.v)?6:3;{const u=clamp((cd-c.d)*1.6,-2.4,2.4)*Math.min(1,Math.abs(c.v)/4);c.vd=(c.vd||0)+(u-(c.vd||0))*Math.min(1,dt*5);c.d+=c.vd*dt}c.v+=clamp(vt-c.v,-br*dt,br*dt);c.s+=c.v*dt;if(stop||(c.up&&ds>0&&ds<34&&dd<1.7&&!G.fall&&!G.done))snd.horn(clamp((c.d-G.d)*.2,-1,1),.9,stop?.3:.6);
   if(Math.abs(ds)<2.5&&dd<DIFF[diff].box&&!G.fall&&G.safe<=0){c.hit=true;crash(tr(c.up?'Klaxon !':'Pare-chocs !'),'car',c.up?{vs:G.v*.18,vx:Math.sign(G.d-c.d||1)*2.6,up:2.4,rot:[-2.4,Math.sign(G.d-c.d||1)*3.6,Math.sign(G.d-c.d||1)*4],kick:2.5}:{vs:Math.abs(c.v)+1,vx:Math.sign(G.d-c.d||1)*1.4,up:1.8,rot:[4.6,Math.sign(G.d-c.d||1)*1.6,2.5]})}if(!c.passed&&ds<-.5){c.passed=true;if(dd<2.3&&!G.fall&&!G.done&&G.safe<=0){G.near++;/* souffle, coup de zoom et secousse vers la voiture */{const q=Math.sign(c.d-G.d)||1,k2=clamp((2.5-dd)/1.2,.5,1);snd.whoosh(q*.9,k2);G.punch=Math.max(G.punch,calm?0:5.5*k2);G.kx=calm?0:q*.10*k2;G.gust=calm?0:.55*k2;rumble(150,.3*k2,.8*k2);trk.pos(G.s-1,(G.d+c.d)/2,tv);tv.y+=.25;gfx.puff(tv,.4,1)}addEl(.22);gain(150,tr('Ras la portière'))}}if(ds<-40||c.s>trk.len+300){c.on=false;c.o.visible=false}}
  for(const q of sheep)if(Math.abs(q.s-G.s)<.9&&Math.abs(q.d-G.d)<.72&&!G.fall&&G.safe<=0){snd.baa(0,1.2,430);crash(tr('Bêêê !'),'sheep',{vs:G.v*.8,up:1.5,rot:[6,(Math.random()<.5?-1:1)*1.2,(Math.random()-.5)*5],kick:.9})}
  if((G.bt=(G.bt??1)-dt)<0){G.bt=.7+Math.random()*1.6;const q=sheep.filter(q=>q.s-G.s>-12&&q.s-G.s<65);if(q.length){const o=q[Math.random()*q.length|0];snd.baa(clamp((o.d-G.d)*.15,-1,1),.8/(1+Math.abs(o.s-G.s)*.045),330+o.ph*16)}}
@@ -121,9 +128,9 @@ const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 let camS=null,camP=0,camV=0,camF=0,menuT=0;const cp=new T.Vector3,look=new T.Vector3,look2=new T.Vector3;
 function draw(dt){
  const I=mode==='play'?inp():{x:0},still=mode==='menu'||mode==='load',wait=still||G.cd>0,k=trk.at(trk.k,G.s);
- me.pose(dt,{crouch:wait?.12:G.done?0:I.tuck?1:.25,beta:G.beta,lean:G.lean,speed:G.v,look:clamp(G.psi*-.6+trk.at(trk.k,G.s+14)*22,-.7,.7),push:G.push,brake:I.brake&&G.v>1.5&&!G.done?1:0,rough:Math.abs(G.d)>HALF||G.grav>.4?1:0,air:G.done&&G.win?1:0});if(G.fall===1)me.rag(G.fo);else if(G.fall)me.rise(1-G.up/UP);still?me.place(trk,G.f.s,G.f.d,0):me.place(trk,G.s,G.d,G.psi);me.g.visible=!(view===1&&!still&&!G.fall)&&!(G.safe>0&&G.t*9%1<.3);
+ me.pose(dt,{crouch:wait?.12:G.done||G.fall?.1:I.tuck?1:.25,beta:G.beta,lean:G.lean,speed:G.v,look:clamp(G.psi*-.6+trk.at(trk.k,G.s+14)*22,-.7,.7),push:G.push,brake:I.brake&&G.v>1.5&&!G.done?1:0,rough:Math.abs(G.d)>HALF||G.grav>.4?1:0,air:G.done&&G.win?1:0});if(G.fall===1)me.rag(G.fo);else if(G.fall)me.rise(1-G.up/UP);still?me.place(trk,G.f.s,G.f.d,0):me.place(trk,G.s,G.d,G.psi);me.g.visible=!(view===1&&!still&&!G.fall)&&!(G.safe>0&&G.t*9%1<.3);
  const f=G.f,fk=trk.at(trk.k,f.s);foe.pose(dt,{crouch:wait?.05:f.sl?.3:.9,beta:f.beta,lean:wait?0:f.lean,speed:f.v,look:clamp(trk.at(trk.k,f.s+14)*22,-.7,.7),push:f.push,fall:0});still?foe.place(trk,G.s,G.d,0):foe.place(trk,f.s,f.d,f.psi);foe.g.visible=Math.abs(f.s-G.s)<260;for(const c of cars)if(c.on)for(const w of c.o.userData.w)w.visible=Math.abs(c.s-G.s)<70;
- for(const c of cars)if(c.on){trk.pos(c.s,c.d,c.o.position);c.o.position.y+=.01;c.o.rotation.y=-trk.at(trk.th,c.s)+(c.up?Math.PI:0);c.o.rotation.x=Math.atan(trk.at(trk.g,c.s))*(c.up?1:-1);c.r=(c.r||0)-Math.abs(c.v)*dt/c.o.userData.R;for(const w of c.o.userData.w)w.rotation.x=c.r}
+ for(const c of cars)if(c.on){trk.pos(c.s,c.d,c.o.position);c.o.position.y+=.01;c.o.rotation.y=-trk.at(trk.th,c.s)+(c.up?Math.PI:0)+(c.up?1:-1)*Math.atan((c.vd||0)/Math.max(3,Math.abs(c.v)));c.o.rotation.x=Math.atan(trk.at(trk.g,c.s))*(c.up?1:-1);c.r=(c.r||0)-Math.abs(c.v)*dt/c.o.userData.R;for(const w of c.o.userData.w)w.rotation.x=c.r}
  for(const q of sheep){const x=Math.abs(q.s-G.s);q.o.visible=x<300;if(x<60){q.o.rotation.z=Math.sin(menuT*.9+q.ph)*.012;gfx.dispDist(q.o,x)}else gfx.dispDist(q.o,99)}
  menuT+=dt;const e=1-Math.exp(-dt*7);let fov=55;if(!still&&cam.view?.enabled)cam.clearViewOffset();
  if(still){const a=calm?0:Math.sin(menuT*.16)*.5;const po=innerWidth<innerHeight?clamp((.86-innerWidth/innerHeight)*7.5,0,3.2):0;/* écran étroit : on recule pour garder les deux skateurs */trk.pos(7.6+po,-.1+a*(po?.5:1),cp);cp.y+=.95+po*.08;trk.pos(2,.35,look);look.y+=1.12;cam.position.copy(cp);cam.lookAt(look);const w=innerWidth,h=innerHeight;fov=w<h?62:w<900?46:42;cam.setViewOffset(w,h,0,h*(w<h?.10:w<=1080?.13:.05),w,h)}
@@ -135,7 +142,7 @@ function draw(dt){
  gfx.focus(still?cam.position.distanceTo(look):G.cd>0?3.1:G.fall?4.8:6,still?.9:mode==='end'?.9:G.cd>0&&!calm?clamp(G.cd*.9,0,1):G.fall===1?.45:0);
  if(shake>0){shake-=dt*1.4;cam.position.x+=(Math.random()-.5)*shake*.4;cam.position.y+=(Math.random()-.5)*shake*.4}
  /* coup de zoom et déport, amortis */if(!still){G.punch*=Math.exp(-dt/.26);G.kx*=Math.exp(-dt/.16);G.gust=(G.gust||0)*Math.exp(-dt/.22);if(G.kx)cam.translateX(-G.kx),cam.rotateZ(-G.kx*.18);fov+=G.punch+(calm||G.fall?0:clamp(G.bo/.4,0,1)*6)}
- gfx.wind(still||calm||G.fall?0:Math.max(G.dr*.34,clamp(G.bo/.4,0,1)*.85,(G.gust||0)*.6),dt,G.v);
+ gfx.wind(still||calm||G.fall?0:Math.max(G.dr*.16,clamp(G.bo/.4,0,1)*.5,(G.gust||0)*.6),dt,G.v);
  if(innerWidth<innerHeight&&!still)fov+=16;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*(still?1:e);cam.updateProjectionMatrix()}
  snd.frame(dt,{on:mode==='play'||mode==='end',draft:G.dr,boost:clamp(G.bo/.4,0,1),t:menuT,v:G.v,tuck:I.tuck,slide:Math.sin(G.beta),off:Math.abs(G.d)>HALF||G.grav>.4,brake:I.brake&&G.v>1.5,air:G.fall===1,scrape:G.fo&&G.fo.p.pel.y<.35?G.fo.speed:0,road:R.id,cars:cars.filter(c=>c.on).map(c=>{const ds=c.s-G.s,dist=Math.hypot(ds,c.d-G.d);return{dist,pan:(c.d-G.d)/(dist*.35+1.5),vr:Math.sign(ds)*(c.v-G.v),v:Math.abs(c.v),van:c.o.userData.van}})});
  gfx.render(dt,G.s,G.d,calm||still?0:G.v)}
@@ -190,7 +197,7 @@ for(const[i,c]of[['tu','ArrowUp'],['tk','ArrowDown'],['ts','Space']]){const b=$(
 $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();fail(tr('L’affichage 3D s’est interrompu. Recharge la page.'))});
 
 
-window.devale={crash,boost,snd,get riders(){return[me,foe]},step,draw,hud,K,get G(){return G},get trk(){return trk},get cars(){return cars},get sheep(){return sheep},cam,gfx};
+window.devale={crash,boost,snd,get riders(){return[me,foe]},step,draw,hud,K,get G(){return G},get trk(){return trk},get cars(){return cars},get sheep(){return sheep},get herds(){return herds},cam,gfx};
 /* ---- Écran de chargement : le petit skateur descend la route au fil de la progression ---- */
 const fail=t=>{const L=$('load');L.hidden=false;L.classList.remove('off');L.classList.add('err');$('say').textContent=t};
 const TIPS=['Accroupis-toi en ligne droite pour gagner de la vitesse.','Dans une épingle, lance une glisse pour tourner plus serré.','Frôle les voitures sans les toucher : ça rapporte des points.','Les moutons ont toujours priorité.','Reste derrière ton adversaire : l’aspiration te fait accélérer.','Frôle, glisse et double pour remplir l’élan, puis dépense-le en ligne droite.','Trop dur ? Le mode Facile t’aide à tenir les virages.'];
