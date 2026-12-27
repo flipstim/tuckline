@@ -165,6 +165,11 @@ export const gfx={get tier(){return tier},get ratio(){return ratio},get ren(){re
 const TIERS={haute:{ratio:1.5,lod:60,shadow:4096,fur:16,grass:1,msaa:4,box:46,ao:1,ssr:1,taa:1,probes:6},legere:{ratio:1.35,lod:42,shadow:2048,fur:5,grass:.6,msaa:2,box:32,ao:1,ssr:1,taa:1,probes:3}};
 let ratio=1;
 export function fit(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(ratio);ren.setSize(w,h,false);comp.setPixelRatio(ratio);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+/* la définition remonte quand la machine suit de nouveau, dans l'ordre inverse de lower() */
+export function raise(){const q=TIERS[tier],m=Math.min(devicePixelRatio||1,q.ratio);if(q.ssr&&!shot.q.ssr&&ratio>.6){shot.q={...shot.q,ssr:q.ssr,ao:q.ao};shot.u.on.value=1;return true}if(ratio<m-.01){ratio=Math.min(m,ratio/.82);fit();return true}return false}
+/* prépare tout ce qui apparaîtra plus tard (moutons, voitures, poussière, traces) : une image complète, objets cachés compris */
+export function warm(s=20){const L=[];scene.traverse(o=>{if(!o.isLight)L.push([o,o.visible,o.frustumCulled])});for(const[o]of L){o.visible=true;o.frustumCulled=false}
+ try{trk.pos(s,0,cam.position);cam.position.y+=1.5;trk.pos(s+8,0,v);cam.lookAt(v);render(.016,s,0,10)}finally{for(const[o,a,b]of L){o.visible=a;o.frustumCulled=b}}shot.cut=true}
 /* machine à la peine : définition d'abord, puis effets coûteux, puis définition encore */
 export function lower(){const eco=tier==='legere'&&shot.q.ssr;if(ratio>(eco?.95:.62)){ratio*=.82;fit();return true}if(eco){shot.q={...shot.q,ssr:0,ao:0};shot.u.on.value=0;return true}return false}
 export function setTier(n){tier=n;const q=TIERS[n];ratio=Math.min(devicePixelRatio||1,q.ratio);U.uLod.value=q.lod;sun.shadow.mapSize.set(q.shadow,q.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;const c=sun.shadow.camera;c.left=c.bottom=-q.box;c.right=c.top=q.box;c.updateProjectionMatrix();
