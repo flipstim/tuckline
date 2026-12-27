@@ -3,6 +3,7 @@ const EN={
  'Gauche':'Left','Droite':'Right','Schuss':'Tuck','Glisse':'Slide','Pause':'Pause','Menu':'Menu',
  'Trois cols, une planche, et':'Three mountain passes, one board, and','qui veut arriver avant toi.':'trying to beat you down.',
  'Homme':'Man','Femme':'Woman','Partir':'Ride','Plein écran':'Full screen','tourner':'steer','schuss':'tuck','frein au pied':'foot brake','espace':'space','glisser dans les virages':'slide through bends','vue':'view','pause':'pause',
+ 'Frein':'Brake','Élan':'Boost','élan':'boost','Aspiration':'Slipstream','Élan prêt !':'Boost ready!','touche E pour accélérer':'press E to speed up','touche Élan pour accélérer':'tap Boost to speed up','bouton Y pour accélérer':'press Y to speed up','Reste derrière ton adversaire : l’aspiration te fait accélérer.':'Stay behind your rival: the slipstream speeds you up.','Frôle, glisse et double pour remplir l’élan, puis dépense-le en ligne droite.':'Skim cars, slide and overtake to fill your boost, then spend it on a straight.',
  'images/s':'fps','creux':'low','Images/s : oui':'FPS: on','Images/s : non':'FPS: off',
  'Facile':'Easy','Normale':'Normal','Difficile':'Hard','Difficulté':'Difficulty','son':'sound','Musique : oui':'Music: on','Musique : non':'Music: off',
  'Reprendre':'Resume','Recommencer':'Restart','Redescendre':'Ride again','Changement de route…':'Changing road…','On monte au col…':'Heading up to the pass…',

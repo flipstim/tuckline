@@ -30,6 +30,11 @@ export const suspend=()=>ac?.suspend?.(),resume=()=>ac?.resume?.();
 const env=(g,t,a,d,v)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(v,.0002),t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
 function burst({f=800,q=1,type='bandpass',d=.15,v=.3,a=.003,pan=0,b='w',wet=0,at=0,f2}){if(!ac)return;const t=ac.currentTime+at,s=node('BufferSource',{buffer:buf[b]}),F=node('BiquadFilter',{type,Q:q,frequency:f}),g=node('Gain',{gain:0}),p=node('StereoPanner',{pan:cl(pan,-1,1)});if(f2)F.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,a,d,v);chain(s,F,g,p,ev);if(wet){const w=node('Gain',{gain:wet});g.connect(w);w.connect(verb)}s.start(t,Math.random()*1.5);s.stop(t+a+d+.05)}
 function tone({f=440,f2,type='sine',d=.2,v=.2,a=.004,pan=0,wet=0,at=0,lp=0,dst=ev}){if(!ac)return;const t=ac.currentTime+at,o=node('Oscillator',{type,frequency:f}),g=node('Gain',{gain:0}),p=node('StereoPanner',{pan:cl(pan,-1,1)});o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,a,d,v);if(lp)chain(o,node('BiquadFilter',{type:'lowpass',frequency:lp}),g,p,dst);else chain(o,g,p,dst);if(wet){const w=node('Gain',{gain:wet});g.connect(w);w.connect(verb)}o.start(t);o.stop(t+a+d+.05)}
+/* souffle d'air d'une voiture frôlée : passe d'une oreille à l'autre */
+export function whoosh(from,k=1,d=.55){if(!ac)return;const t=ac.currentTime,s=node('BufferSource',{buffer:buf.w}),F=node('BiquadFilter',{type:'bandpass',Q:1.1,frequency:500}),g=node('Gain',{gain:0}),p=node('StereoPanner',{pan:cl(from,-1,1)});F.frequency.setValueAtTime(420,t);F.frequency.exponentialRampToValueAtTime(1900,t+d*.38);F.frequency.exponentialRampToValueAtTime(260,t+d);p.pan.setValueAtTime(cl(from*.35,-1,1),t);p.pan.linearRampToValueAtTime(cl(from,-1,1),t+d*.5);env(g,t,d*.36,d*.62,.95*k);chain(s,F,g,p,ev);s.start(t,Math.random());s.stop(t+d+.1)}
+/* départ d'élan : l'air se comprime puis file, avec une note qui monte */
+export const boost=()=>{whoosh(0,1.1,.9);tone({f:110,f2:330,d:.45,v:.20,type:'sawtooth',lp:900,wet:.3});tone({f:220,f2:660,d:.4,v:.10,type:'triangle',wet:.5})};
+export const ready_=()=>{tone({f:660,d:.12,type:'triangle',v:.09,wet:.4});tone({f:990,d:.2,type:'triangle',v:.09,at:.09,wet:.5})};
 export const beep=(f,d=.12,type='triangle',v=.12)=>tone({f,d,type,v,wet:.4});
 export const bonus=m=>{[0,4,7].forEach((k,i)=>tone({f:523*2**((k+Math.min(m,8))/12),d:.22,type:'triangle',v:.10,at:i*.055,wet:.5}))};
 export const push=()=>{burst({f:420,d:.05,v:.35,q:.8});burst({f:2400,f2:1200,d:.26,v:.16,q:.7,a:.03,at:.03})};
@@ -47,7 +52,7 @@ let amb=0;function ambience(id,dt,v){amb-=dt;if(amb>0)return;const p=Math.random
 /* appelé à chaque image. s : état du jeu */
 export function frame(dt,s){if(!ac)return;const on=s.on?1:0,v=s.on?s.v:0,x=cl(v/30,0,1.1),gr=s.off&&!s.air?1:0,rl=on*(s.air?0:1);
  to(N.roll.g.gain,rl*(.03+.17*x**1.15)*cl(v,0,1)*(1-.5*gr));to(N.roll.F[0].frequency,240+1700*x);to(N.roll.s.playbackRate,.55+.95*x);to(N.hum.g.gain,rl*.16*x*(1-gr));to(N.hum.F[0].frequency,130+330*x);
- const w=on*(s.tuck?.86:1.05)*.20*cl(x-.08,0,1)**1.7,gust=1+.25*Math.sin(s.t*1.7)+.15*Math.sin(s.t*4.3);to(N.windL.g.gain,w*gust);to(N.windR.g.gain,w*(2.05-gust));to(N.windL.F[0].frequency,330+1050*x);to(N.windR.F[0].frequency,370+1150*x);
+ const w=on*(s.tuck?.86:1.05)*(1-.55*(s.draft||0))*(1+.5*(s.boost||0))*.20*cl(x-.08,0,1)**1.7,gust=1+.25*Math.sin(s.t*1.7)+.15*Math.sin(s.t*4.3);to(N.windL.g.gain,w*gust);to(N.windR.g.gain,w*(2.05-gust));to(N.windL.F[0].frequency,330+1050*x);to(N.windR.F[0].frequency,370+1150*x);
  const k=rl*cl(Math.abs(s.slide),0,1)*cl(v/12,0,1);to(N.skid.g.gain,k*.42,.03);to(N.skid.F[0].frequency,820+38*v+130*Math.sin(s.t*19));to(N.sq.g.gain,k*k*.075,.04);to(N.sq.s.frequency,560+17*v+45*Math.sin(s.t*31)+30*Math.sin(s.t*47));
  to(N.grav.g.gain,rl*gr*.45*cl(v/14,0,1));to(N.shoe.g.gain,rl*(s.brake?.30:0)*cl(v/8,0,1),.04);to(N.scr.g.gain,on*(s.air?cl(s.scrape/14,0,1)*.62:0),.04);
  /* voitures : moteur et pneus, hauteur décalée par la vitesse relative */
