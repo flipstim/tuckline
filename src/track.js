@@ -5,6 +5,9 @@ export const hash=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)|0;
 export const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*u*(u*(u*6-15)+10);v=v*v*v*(v*(v*6-15)+10);return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)*2-1};
 const ridge=(x,z)=>{let a=1,s=0,w=1;for(let o=0;o<6;o++){let n=1-Math.abs(noise(x+o*17.3,z-o*9.1));n*=n;s+=n*a*w;w=clamp(n*1.5,0,1);a*=.5;const t=x*.8*2.03-z*.6*2.03;z=x*.6*2.03+z*.8*2.03;x=t}return s/1.6};
 export const ST=2,PRE=120,POST=420;
+/* virages d'une route : début, fin, sens (1 à droite), angle en degrés, vitesse conseillée. Mêmes règles que les panneaux */
+export function bends(t){const B=[];for(let s=20;s<t.len-30;s+=2){const k=t.at(t.k,s);if(Math.abs(k)<1/90)continue;const l=B[B.length-1],q=Math.sign(k);if(l&&l.q===q&&s-l.b<=8){l.b=s;l.k=Math.max(l.k,Math.abs(k));l.a+=Math.abs(k)*2}else B.push({a0:s,b:s,q,k:Math.abs(k),a:Math.abs(k)*2})}
+ return B.filter(b=>b.k>1/62&&b.a>.35).map(b=>({...b,deg:Math.min(180,Math.round(b.a*57.3/5)*5),pin:b.a>1.9&&b.k>1/45,vc:clamp(Math.floor(Math.sqrt(8.6/b.k)*.36)*10,30,70)}))}
 export function makeTrack(R){
  const r=rng(R.seed),n=Math.ceil((R.len+PRE+POST)/ST),raw=new Float32Array(n);let h=0,i=0,sg=1;
  const put=(k,m)=>{for(let j=0;j<m&&i<n;j++,i++){h+=k*ST;raw[i]=h}};
