@@ -87,7 +87,7 @@ def make(K):
     rigid(shoe,1,(-.17,-.01,-.13),(.17,.19,.12),.0052,nt=9000)
     rigid(gl2,3,(-.64,.72,-.09),(.64,1.02,.09),.0046,nt=15000,puck=lambda v:((np.abs(((Mx(v)-(J['wri']+dr*.05+V(-.034,-.026,0)))@V(-.83,-.55,0)))<.0105)&(((Mx(v)-(J['wri']+dr*.05))@V(-.83,-.55,0))>.034)).astype(float))
     def cutf(v):
-        q=Mx(v);s=(q-J['sh'])@dr;arm=q[:,0]>.21*A;return np.where(q[:,1]<.4,.165-q[:,1],np.where(arm,s-(SL-.05),np.minimum(v[:,1]-1.43,.09-q[:,0])))
+        q=Mx(v);s=(q-J['sh'])@dr;arm=q[:,0]>.21*A;return np.where(q[:,1]<.4,.165-q[:,1],np.where(arm,s-(SL-.05),-1.))  # le cou vient avec la tête (head.py)
     rigid(flesh,4,(-.56,.0,-.13),(.56,1.60,.13),.0062,cut=cutf,under=1)
     O={a:np.concatenate(b) for a,b in out_.items()};t=O['t'];x=O['x'];nx=O['nx']
     R=RI(trimesh.Trimesh(x,t,process=False));rg=np.random.default_rng(2);H=80;u=(np.arange(H)+.5)/H;ph=np.arange(H)*2.39996;occ=np.zeros(len(x));tn=np.cross(nx,np.where(np.abs(nx[:,:1])<.7,V(1,0,0),V(0,1,0)));tn/=np.linalg.norm(tn,axis=1,keepdims=True);bn=np.cross(nx,tn)

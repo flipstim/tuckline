@@ -7,7 +7,7 @@ import { MeshoptSimplifier as S } from 'meshoptimizer';
 const [, , IN, OUT, RIDERS] = process.argv;
 /* skateurs fabriqués par riders/asm.py : tableaux bruts, quantifiés ici */
 const RD = RIDERS ? JSON.parse(fs.readFileSync(RIDERS)) : {}, raw = (s, T) => { const b = Buffer.from(s, 'base64'); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
-const want = { hugo: [56000, 9000], lena: [54000, 9000], board: [20000, 1800], hair: [6000, 1500], helmet_hugo: [7000, 1500], helmet_lena: [7000, 1500],
+const want = { hugo: [56000, 9000], lena: [54000, 9000], board: [20000, 1800], hair: [6000, 1500], head_hugo: [15000, 2600], head_lena: [14000, 2600], mane_hugo: [18200, 5600], mane_lena: [15200, 4600], tail: [9700, 2600], cap_hugo: [11000, 1800], cap_lena: [11000, 1800],
   sheep0: [7000, 1500], sheep1: [7000, 1500], hatch: [14000, 3500], suv: [14000, 3500], van: [14000, 3500], wheel: [2400, 500],
   rock0: [1000, 160], rock1: [1000, 160], rock2: [1000, 160], t_bush0_b: [1500], t_aspen0_b: [1900], t_olive0_b: [2200], t_oak0_b: [1700] };
 await S.ready;
@@ -24,7 +24,10 @@ const planes = (a, n, by) => {
   }
 };
 const bytes = (I) => { for (let c = 0; c < 3; c++) for (let b = 0; b < 2; b++) { const o = new Uint8Array(I.length / 3); for (let t = 0; t < o.length; t++) o[t] = (I[t * 3 + c] >> (8 * b)) & 255; P.push(o); } };
+/* les têtes remplacent les casques */
+for (const k in RD) if (!md.h[k]) md.h[k] = { nv: 0, nt: 0, a: [], sc: 1 };
 for (const k in md.h) {
+  if (/^((helmet|visor)_|hair$)/.test(k)) { const m = md.h[k]; take(m.nt * 6); for (const [, n, by] of m.a) take(m.nv * n * by); continue; }
   let m = md.h[k];
   if (k.startsWith('j_') || typeof m === 'number') { H[k] = m; continue; }
   const I = [0, 1, 2, 3, 4, 5].map(() => take(m.nt)), A = {};
@@ -41,7 +44,7 @@ for (const k in md.h) {
     A[q] = [o, n, by];
   }
   if (RD[k]) {
-    const q = RD[k], f = (n) => raw(q[n], Float32Array), p = f('p'), o = f('o'), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    const q = RD[k], f = (n) => raw(q[n], Float32Array), p = f('p'), o = q.o ? f('o') : null, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     p.forEach((v, i) => { lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v); });
     const sc = Math.max(...hi.map((v, i) => v - lo[i])) / 16383;
     ix = raw(q.i, Uint32Array);
