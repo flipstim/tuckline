@@ -34,7 +34,7 @@ export function makeTrack(R){
  const ZA=mono?z:zm;
  const at=(A,s)=>{const f=clamp((s+PRE)/ST,0,n-1.001),a=f|0;return A[a]+(A[a+1]-A[a])*(f-a)};
  const t={n,x,y,z,th,k,g,len:R.len,at,mono,ax:mono?x:xm,lacet:s=>at(lac,s),
-  side0:s=>{const q=Math.sin(s/260+R.seed);return Math.sign(q)*smooth(0,.35,Math.abs(q))},
+  side0:s=>{if(R.side)return R.side;const q=Math.sin(s/260+R.seed);return Math.sign(q)*smooth(0,.35,Math.abs(q))},
   /* côté aval, celui du muret. Dans les lacets : le bas de chaque ligne droite, puis l'extérieur du demi-tour */
   side(s){const q=at(lac,s);if(q<.5)return t.side0(s)*(1-smooth(0,.5,q));const h=at(th,s),a=Math.abs(h);return a>1.2?-Math.sign(h)*smooth(1.2,1.36,a):-Math.sign(at(k,s))*smooth(1.2,1.0,a)},
   pos(s,d,v){const q=at(th,s);return v.set(at(x,s)+Math.cos(q)*d,at(y,s),at(z,s)+Math.sin(q)*d)},
@@ -46,10 +46,16 @@ export function makeTrack(R){
   far(X,Z){const s=t.fromZ(Z);return X-at(xm,s)},
   ground(X,Z){let h=t.raw(X,Z);for(const p of t.pads){const r=Math.hypot(X-p.x,Z-p.z);if(r<p.r1)h=mix(h,p.y,(1-smooth(p.r0,p.r1,r))*smooth(8.2,11,Math.abs(t.foot(X,Z)[1])))}return h},
   pads:[],/* terrains aplanis sous les maisons */
-  raw(X,Z){const out=Math.max(0,Z-z[0],z[n-1]-Z),D1=t.far(X,Z);if(out>0)return t.beyond(X,Z,D1,out);if(!mono)return t.rawL(X,Z,D1);const[s,d,s0,d0,ym]=Math.abs(D1)>330?[t.fromZ(Z),D1,t.fromZ(Z),D1,at(y,t.fromZ(Z))]:t.foot(X,Z),w=smooth(26,75,Math.abs(d)),w2=smooth(70,190,Math.abs(d)),D=mix(mix(d,d0,w),D1,w2),S=mix(s,s0,w),e=Math.abs(D)-7;
+  raw(X,Z){if(R.sea)return t.rawS(X,Z);const out=Math.max(0,Z-z[0],z[n-1]-Z),D1=t.far(X,Z);if(out>0)return t.beyond(X,Z,D1,out);if(!mono)return t.rawL(X,Z,D1);const[s,d,s0,d0,ym]=Math.abs(D1)>330?[t.fromZ(Z),D1,t.fromZ(Z),D1,at(y,t.fromZ(Z))]:t.foot(X,Z),w=smooth(26,75,Math.abs(d)),w2=smooth(70,190,Math.abs(d)),D=mix(mix(d,d0,w),D1,w2),S=mix(s,s0,w),e=Math.abs(D)-7;
    const base=mix(mix(at(y,s),ym,smooth(9,17,Math.abs(d))),at(y,s0),w);if(e<0)return base-.5;
    const up=-Math.sign(D)*t.side(S)*.55+.05,far=95*(1-Math.exp(-e/95)),m=smooth(170,1700,Math.abs(D1));
    return base-.5*(1-smooth(0,2.4,e))+far*up+noise(X/38,Z/38)*7*smooth(4,60,e)+noise(X/11,Z/11)*.9*smooth(1.5,14,e)+(R.crag||0)*smooth(.10,.50,noise(X/47+3,Z/47))*(4.6+3.4*noise(X/8,Z/8)+2*Math.abs(noise(X/19,Z/19)))*smooth(15,36,e)*(1-w2*.5)+noise(X/3.7,Z/3.7)*.22*smooth(1.5,8,e)*(1-w2)+(m>0?m*(ridge(X/1500+R.seed,Z/1500)*R.peak-R.peak*.22):0)}};
+  /* corniche : falaise et mer d'un côté, montagne de l'autre. Le niveau de la mer est juste sous le bout de la route */
+  t.sea=y[n-1]-7;t.rawS=(X,Z)=>{const D1=t.far(X,Z),S0=t.fromZ(Z);let D=D1,S=S0,base=at(y,S0),w2=1;const out=Math.max(0,Z-z[0],z[n-1]-Z);if(Math.abs(D1)<330&&!out){const[s,d,s0,d0,ym]=t.foot(X,Z),w=smooth(26,75,Math.abs(d));w2=smooth(70,190,Math.abs(d));D=mix(mix(d,d0,w),D1,w2);S=mix(s,s0,w);base=mix(mix(at(y,s),ym,smooth(9,17,Math.abs(d))),at(y,s0),w)}
+   const e=Math.abs(D)-7;if(e<0)return base-.5;const lip=.5*(1-smooth(0,2.4,e)),fine=noise(X/11,Z/11)*.9*smooth(1.5,14,e)+noise(X/3.7,Z/3.7)*.22*smooth(1.5,8,e)*(1-w2);
+   if(D*R.side>0){const H=Math.max(5,base-t.sea),W=34+H*.40,q=smooth(3,W,e+noise(X/42,Z/42)*Math.min(16,H*.12)*smooth(4,20,e));/* la falaise tombe par ressauts */const st=q+.045*Math.sin(q*19)*smooth(0,.15,q)*(1-q),far=Math.abs(D1);
+    return base-lip-(H+9)*st-Math.min(34,Math.max(0,e-W)*.12)+(noise(X/27,Z/27)*.6+noise(X/9,Z/9)*.25)*Math.min(H*.16,13)*smooth(5,26,e)*(1-smooth(W*.75,W*1.25,e))+fine+Math.max(0,noise(X/760+R.seed,Z/760+2)-.22)*(260+330*ridge(X/420,Z/420))*smooth(900,1500,far)}
+   const m=smooth(150,1500,Math.abs(D1));return base-lip+95*(1-Math.exp(-e/95))*.66+noise(X/38,Z/38)*7*smooth(4,60,e)+fine+R.crag*smooth(.02,.42,noise(X/47+3,Z/47))*(5.6+3.8*noise(X/8,Z/8)+2.4*Math.abs(noise(X/19,Z/19)))*smooth(12,30,e)*(1-w2*.4)+m*(ridge(X/1500+R.seed,Z/1500)*R.peak-R.peak*.16)};
   /* relief d'une route à lacets : talus entre deux tronçons voisins, versant régulier autour */
   t.rawL=(X,Z,D1)=>{const S0=t.fromZ(Z),fa=e=>95*(1-Math.exp(-Math.max(0,e)/95)),m=smooth(170,1700,Math.abs(D1)),hill=m>0?m*(ridge(X/1500+R.seed,Z/1500)*R.peak-R.peak*.22):0,q0=at(lac,S0),s0=t.side0(S0),A1=Math.abs(D1),f1=mix(fa(A1-7),fa(A1-85),q0)*(-Math.sign(D1)*s0*.55+.05);
    let a=1e3,b=at(ya,S0),f=f1;if(A1<330){const[s,d,,,ym]=t.foot(X,Z);a=Math.abs(d);const w=smooth(26,75,a),q=at(lac,s);b=mix(mix(at(y,s),ym,smooth(7.6,12.6,a)),b,w);if(a<7)return b-.5;f=mix(mix(fa(a-7)*(-Math.sign(d)*t.side0(s)*.55+.05),0,smooth(0,.6,q)),f1,w)}

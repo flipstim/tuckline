@@ -63,6 +63,8 @@ export function baa(pan=0,k=1,base=390){if(!ac)return;const t=ac.currentTime,d=.
 const bell=(pan,k)=>{const f=560+Math.random()*260;[1,2.32,3.9,5.3].forEach((r,i)=>tone({f:f*r,d:.7/(i+1),v:.045*k/(i+1),pan,wet:.9}))};
 /* ambiance : cloches et oiseaux au col, cigales dans les lavandes, grillons la nuit */
 let amb=0;function ambience(id,dt,v){amb-=dt;if(amb>0)return;const p=Math.random()*1.6-.8,k=cl(1-v/40,.3,1);if(id==='melezes'){amb=.5+Math.random()*1.5;if(Math.random()<.55)bell(p,k*.8);else for(let i=0,n=2+Math.random()*4;i<n;i++)tone({f:2700+Math.random()*1300,f2:3300+Math.random()*900,d:.07,v:.022*k,at:i*.11,pan:p,wet:.7})}
+ /* corniche : ressac et goélands. Col Blanc : bourrasques et corneilles dans le silence */else if(id==='corniche'){amb=1.5+Math.random()*1.3;for(let i=0;i<9;i++)burst({f:420+260*Math.sin(i/9*3.14),q:.7,d:.42,v:.10*k*Math.sin((i+1)/10*3.14),at:i*.16,pan:.45+p*.3});if(Math.random()<.45)for(let i=0,n=2+Math.random()*3|0;i<n;i++)tone({f:1250+p*120,f2:820,d:.22,v:.020*k,at:.2+i*.31,pan:p,wet:.7})}
+ else if(id==='blanc'){amb=2.2+Math.random()*2.4;for(let i=0;i<8;i++)burst({f:640+300*Math.sin(i*.8),q:3.5,d:.5,v:.045*k*Math.sin((i+1)/9*3.14),at:i*.2,pan:p*.6});if(Math.random()<.3)for(let i=0;i<2;i++)burst({f:1150,q:9,d:.16,v:.10*k,at:.3+i*.34,pan:p})}
  else if(id==='lavandes'){amb=.62;for(let i=0;i<9;i++)burst({f:5200+Math.sin(i)*300,q:14,d:.028,v:.13*k,at:i*.066,pan:p*.8})}else{amb=.55+Math.random()*.5;for(let i=0;i<4;i++)tone({f:4350+p*150,d:.035,v:.022*k,at:i*.055,pan:p,wet:.4})}}
 /* appelé à chaque image. s : état du jeu */
 export function frame(dt,s){if(!ac)return;/* arrêt sur image : le son continu retient son souffle avec l'image */const on=(s.on?1:0)*Math.min(1,.25+.75*(s.rate??1)),v=s.on?s.v:0,x=cl(v/30,0,1.1),gr=s.off&&!s.air?1:0,rl=on*(s.air?0:1);
@@ -75,7 +77,7 @@ export function frame(dt,s){if(!ac)return;/* arrêt sur image : le son continu r
  if(s.on)ambience(s.road,dt,v);/* tension : vitesse, combo, élan, adversaire au contact et arrivée en vue. La musique la suit avec un temps de retard */{const T=cl(.42*x+.34*(s.heat||0)+.22*(s.boost||0)+.10*(s.foe<14?1:0)+.18*(s.left<420&&!s.done?1:0)-(s.air?.6:0),0,1);heat+=(T-heat)*Math.min(1,dt*(T>heat?1.3:.6))}
  if(music&&s.on)sequence(s.road,heat,s);else nextT=ac.currentTime+.05}
 /* ---- musique : une boucle par route, plus dense quand la vitesse monte ---- */
-const SONG={melezes:{bpm:106,ch:[[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]],arp:[0,2,1,3,2,1,3,2]},lavandes:{bpm:120,ch:[[50,57,62,66],[57,61,64,69],[59,62,66,71],[55,59,62,67]],arp:[0,1,2,3,1,2,3,2]},lune:{bpm:92,ch:[[52,59,64,67],[48,55,60,64],[57,60,64,69],[59,63,66,71]],arp:[3,2,1,2,0,1,2,1]}};
+const SONG={melezes:{bpm:106,ch:[[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]],arp:[0,2,1,3,2,1,3,2]},lavandes:{bpm:120,ch:[[50,57,62,66],[57,61,64,69],[59,62,66,71],[55,59,62,67]],arp:[0,1,2,3,1,2,3,2]},lune:{bpm:92,ch:[[52,59,64,67],[48,55,60,64],[57,60,64,69],[59,63,66,71]],arp:[3,2,1,2,0,1,2,1]},corniche:{bpm:116,ch:[[55,59,62,66],[52,55,59,64],[48,55,60,64],[50,57,60,66]],arp:[0,1,3,2,1,3,2,1]},blanc:{bpm:98,ch:[[50,57,62,65],[46,53,58,65],[53,57,60,65],[48,55,60,67]],arp:[3,1,2,0,2,1,3,2]}};
 const hz=m=>440*2**((m-69)/12);
 /* I : tension de 0 à 1. Les instruments entrent un par un, et chaque mesure varie un peu */
 let turn=0,skip=0;

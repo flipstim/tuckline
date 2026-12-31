@@ -7,8 +7,9 @@
 [![CII Best Practices](https://bestpractices.coreinfrastructure.org/projects/xxxxxx/badge)](https://bestpractices.coreinfrastructure.org/projects/xxxxxxx)
 
 Tuckline is a 3D downhill longboarding game that runs in the browser, with keyboard or touch controls.
-Ride down three mountain passes, Larch Pass in autumn, Lavender Hill in high summer and Moonlight Hairpins at night,
-dodge cars and sheep, slide through the hairpins and race a rival skater to the bottom.
+Ride down five roads: Larch Pass in autumn, Lavender Hill in high summer, Moonlight Hairpins at night,
+the Corniche above the sea at sunset and the snowbound White Pass at dawn.
+Dodge cars and sheep, slide through the hairpins and race a rival skater to the bottom.
 Play as a man or a woman, in English or French, on <https://tuckline.flipstim.xyz>.
 
 ## Contributing
