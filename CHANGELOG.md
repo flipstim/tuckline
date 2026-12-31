@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/flipstim/tuckline/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* add race feel, skate helmets, new cameras and course cards ([#18](https://github.com/flipstim/tuckline/issues/18)) ([b9804ff](https://github.com/flipstim/tuckline/commit/b9804ffbaa48d682b9edb86b10f81f3d991e44d7))
+* add the Corniche and White Pass roads ([#21](https://github.com/flipstim/tuckline/issues/21)) ([ae1941b](https://github.com/flipstim/tuckline/commit/ae1941bd6ecb6fc582f38e1fda00fba9506959a9))
+
+
+### 🐛 Bug Fixes
+
+* thin out the sheep and keep cars away from them ([#20](https://github.com/flipstim/tuckline/issues/20)) ([3d3dfd7](https://github.com/flipstim/tuckline/commit/3d3dfd74c16cfe902cd961d1e1d864a223cfbcb1))
+
 ## [0.3.0](https://github.com/flipstim/tuckline/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
