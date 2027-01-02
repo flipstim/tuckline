@@ -12,5 +12,5 @@ abstract: >-
   Project description
 keywords:
 license: Apache-2.0
-repository-code: https://github.com/nlamirault/tuckline
-url: https://github.com/nlamirault/tuckline
+repository-code: https://github.com/flipstim/tuckline
+url: https://github.com/flipstim/tuckline

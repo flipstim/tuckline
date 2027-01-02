@@ -1,8 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tuckline</title>
+<meta name="description" content="Ride a longboard down five roads in 3D, right in your browser. Dodge cars and sheep, slide through the hairpins and race a rival to the bottom.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tuckline"><meta property="og:title" content="Tuckline, downhill longboarding in your browser">
+<meta property="og:description" content="Ride five roads in 3D, dodge cars and sheep, slide through the hairpins and race a rival to the bottom.">
+<meta property="og:url" content="https://tuckline.flipstim.xyz/"><meta property="og:image" content="https://tuckline.flipstim.xyz/share.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Two skaters ride down a coast road at sunset, past a lighthouse above the sea."><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./site.webmanifest"><meta name="theme-color" content="#111c23">
-<meta name="claude:search" content="Tuckline, a realistic 3D downhill longboarding game in the browser, with keyboard or touch controls. Ride down three mountain passes (autumn larches, lavender, moonlight), dodge cars and sheep, slide through bends and race a rival skater. Choose a man or a woman as your rider. In English and French. Jeu de descente en longboard.">
+<meta name="claude:search" content="Tuckline, a realistic 3D downhill longboarding game in the browser, with keyboard or touch controls. Ride down five roads (autumn larches, lavender, moonlight, sea cliffs at sunset, a snowy pass), dodge cars and sheep, slide through bends and race a rival skater. Choose a man or a woman as your rider. In English, French, Spanish and Basque. Jeu de descente en longboard.">
 <link rel="preload" as="image" href="./a/load.webp" media="(min-aspect-ratio:1/1)" fetchpriority="high"><link rel="preload" as="image" href="./a/load_v.webp" media="(max-aspect-ratio:999/1000)" fetchpriority="high">
 
 <style>
@@ -110,7 +115,7 @@ h1{margin:0;font-size:var(--h1);font-weight:900;line-height:.95;letter-spacing:-
 <div id="opts" hidden><button id="snd"></button><button id="mus"></button><button id="traf"></button><button id="qual"></button><button id="fpsb"></button><button id="vueb"></button><button id="camb"></button><button id="virb"></button><button id="full">Plein écran</button><p id="lgt">Langue</p><div id="lang" role="group" aria-labelledby="lgt"></div><button id="abt">À propos</button></div>
 <div><div class="cap"><span id="info"></span><span id="keys"><kbd>←</kbd> <kbd>→</kbd> tourner <kbd>↑</kbd> schuss <kbd>↓</kbd> frein au pied <kbd>espace</kbd> glisser <kbd>E</kbd> élan <kbd>C</kbd> vue</span></div>
 <div id="dock"><div id="roads" class="seg" role="group" aria-label="Choix de la route"></div><div id="who" class="seg" role="group" aria-label="Ton personnage"><button data-w="0">Hugo</button><button data-w="1">Léna</button></div><div id="diff" class="seg" role="group" aria-label="Difficulté"><button data-v="0">Facile</button><button data-v="1">Normale</button><button data-v="2">Difficile</button></div><button class="go" id="go">Partir</button></div></div></div>
-<dialog id="about" aria-labelledby="abh"><h2 id="abh"><svg class="logo" role="img" aria-label="Tuckline"><use href="#logo"/></svg></h2><p>Trois cols, une planche, une course.</p>
+<dialog id="about" aria-labelledby="abh"><h2 id="abh"><svg class="logo" role="img" aria-label="Tuckline"><use href="#logo"/></svg></h2><p>Cinq routes, une planche, une course.</p>
 <p class="vr"><b id="ver"></b></p>
 <p>Copyright © Flipstim</p><p class="cr">Avec three.js, ez-tree et la police Overpass.</p><button class="go" id="abx">Fermer</button></dialog>
 <div id="pause" class="panel" hidden><h2>Pause</h2><div class="row"><button class="go" id="res">Reprendre</button><button class="alt" id="again">Recommencer</button><button class="alt" id="quit">Menu</button></div></div>
