@@ -14,7 +14,7 @@ export function makeTrack(R){
  put(0,(PRE+70)/ST);
  /* suite de figures : courbe rapide, épingle serrée ou chicane ; la route se durcit en descendant.
     Le cap reste sous 74°, limite du relief. */
- const lm=new Float32Array(n);/* 1 dans les séries de lacets */const bend=(goal,rad)=>{const w=Math.abs(goal-h);put(Math.sign(goal-h)/rad,w*rad/ST)};let prev='',L=[...(R.lac||[])];
+ const lm=new Float32Array(n);/* 1 dans les séries de lacets */const bend=(goal,rad)=>{const w=Math.abs(goal-h);put(Math.sign(goal-h)/rad,w*rad/ST)};if(R.plan)for(const[w,q]of R.plan){if(w)bend(h+w,q);else put(0,q/ST)}let prev='',L=[...(R.lac||[])];
  while(i<n){
   /* lacets : demi-tours enchaînés, reliés par de courtes lignes droites, l'un au-dessus de l'autre sur le versant */
   if(L.length&&(i*ST-PRE)/R.len>=L[0][0]){const[,N,r0,r1,l0,l1]=L.shift();put(0,8);const i0=i;for(let c=0;c<=N;c++){bend(sg*mix(1.44,1.56,r()),c?mix(r0,r1,r()):r1*1.8);put(0,mix(l0,l1,r())/ST);sg=-sg}lm.fill(1,Math.max(0,i0-4),Math.min(n,i));prev='pin';continue}

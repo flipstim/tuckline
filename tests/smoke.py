@@ -5,7 +5,7 @@
 """Start a race on every road in a headless browser, and fail if the game breaks.
 
 Each race has to begin, move and draw a picture without raising a JavaScript error.
-A record then has to come back as a ghost, with gaps and a medal.
+The tutorial must be playable to its end, and a record has to come back as a ghost, with gaps and a medal.
 The roads come from the menu, so a new one is tested with no change here.
 """
 
@@ -37,7 +37,10 @@ BROWSER_ARGS = [
 ]
 
 # The light quality level, whatever the size of the window.
-SETTINGS = "localStorage.setItem('devale.tier', JSON.stringify('legere'))"
+# The tutorial is offered on the first visit: LESSON starts it from the settings instead.
+SETTINGS = (
+    "localStorage.setItem('devale.tier', JSON.stringify('legere')); localStorage.setItem('devale.ecole', '1')"
+)
 
 # Play the countdown and the first metres without drawing them, which would take minutes here,
 # then count the frames that the game's own loop draws.
@@ -74,6 +77,22 @@ RACE = """(halfway) => {
   }
   devale.draw(0.016);
   return [Boolean(game.gs), text('split'), text('med')];
+}"""
+
+# Follow the tutorial with simple reflexes. Returns the steps seen, and whether it came to its end.
+LESSON = """() => {
+  const keys = devale.K, seen = [], text = id => document.getElementById(id).textContent;
+  for (let i = 0; i < 120 * 120 && document.getElementById('end').hidden; i++) {
+    const game = devale.G, road = devale.trk, step = text('ln').match(/\\d/)?.[0];
+    if (step && !seen.includes(step)) seen.push(step);
+    const want = Math.max(-2.5, Math.min(2.5, road.at(road.k, game.s + 9) * 95)) - game.d - game.vd * 0.6;
+    keys.ArrowRight = want > 0.3; keys.ArrowLeft = want < -0.3;
+    keys.ArrowUp = step === '2' && game.s < 345;
+    keys.ArrowDown = step === '3';
+    keys.Space = step === '4' && game.s > 598 && game.cl < 1;
+    devale.step(1 / 120);
+  }
+  return [seen.join(''), !document.getElementById('end').hidden];
 }"""
 
 
@@ -157,6 +176,18 @@ def replay(page, errors):
         raise Failure(f"Replay: {errors[0]}")
 
 
+def learn(page, errors):
+    """Ride the tutorial to its end, then come back to the menu on the chosen road."""
+    length = page.evaluate("devale.trk.len")
+    page.evaluate("document.getElementById('lesb').click()")
+    wait(page, errors, "document.body.classList.contains('ecole')", LOAD_TIMEOUT, "Tutorial, loading")
+    seen, ended = page.evaluate(LESSON)
+    if seen != "1234" or not ended:
+        raise Failure(f"Tutorial: stuck (steps seen: {seen})")
+    page.click("#e2")
+    wait(page, errors, f"devale.trk.len === {length}", LOAD_TIMEOUT, "Tutorial, back to the menu")
+
+
 def main():
     errors = []
     server = serve()
@@ -194,6 +225,8 @@ def main():
                     f"ok  {name} ({time.monotonic() - start:.0f} s, contrast {contrast:.0f})",
                     flush=True,
                 )
+            learn(page, errors)
+            print("ok  tutorial", flush=True)
             replay(page, errors)
             print("ok  ghost, gaps and medals", flush=True)
             browser.close()
