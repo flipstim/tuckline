@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0](https://github.com/flipstim/tuckline/compare/v0.4.0...v0.5.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* race the best run as a ghost, with split times and medals ([#37](https://github.com/flipstim/tuckline/issues/37)) ([484ebe6](https://github.com/flipstim/tuckline/commit/484ebe694d82b2dbb306bac42e68ea3b935fb6b1))
+* show a picture when the link is shared and update stale texts ([#35](https://github.com/flipstim/tuckline/issues/35)) ([b2d25ab](https://github.com/flipstim/tuckline/commit/b2d25abe4c073cc2f6fc44d06034ece4bb59ca12))
+* teach the controls in a one-minute tutorial and bring starts and finishes to life ([#38](https://github.com/flipstim/tuckline/issues/38)) ([6dffaf8](https://github.com/flipstim/tuckline/commit/6dffaf87df4b80dcba9b7287e58a1f725f03512e))
+
 ## [0.4.0](https://github.com/flipstim/tuckline/compare/v0.3.0...v0.4.0) (2026-12-31)
 
 
