@@ -17,6 +17,7 @@ export function init(ctx){if(ac){ac.resume?.();return}try{ac=ctx||new(window.Aud
  N.hum=src(buf.r,[node('BiquadFilter',{type:'bandpass',frequency:240,Q:3.5})]);
  N.windL=src(buf.w,[node('BiquadFilter',{type:'bandpass',frequency:500,Q:.7}),node('StereoPanner',{pan:-.65})]);N.windR=src(buf.w,[node('BiquadFilter',{type:'bandpass',frequency:560,Q:.7}),node('StereoPanner',{pan:.65})]);
  N.skid=src(buf.w,[node('BiquadFilter',{type:'bandpass',frequency:1250,Q:5}),node('BiquadFilter',{type:'peaking',frequency:2300,Q:6,gain:12})]);
+ /* public : rumeur grave et clameur, filtrées dans le bruit */N.rum=src(buf.r,[node('BiquadFilter',{type:'bandpass',frequency:430,Q:.9})]);N.cla=src(buf.w,[node('BiquadFilter',{type:'bandpass',frequency:1050,Q:1.6}),node('BiquadFilter',{type:'peaking',frequency:2100,Q:2,gain:8})]);
  N.grav=src(buf.g,[node('BiquadFilter',{type:'bandpass',frequency:1900,Q:.8})]);N.shoe=src(buf.w,[node('BiquadFilter',{type:'bandpass',frequency:2600,Q:1.1})]);
  N.scr=src(buf.g,[node('BiquadFilter',{type:'bandpass',frequency:950,Q:1.2})]);
  {const o=node('Oscillator',{type:'sawtooth',frequency:900}),f=node('BiquadFilter',{type:'bandpass',frequency:1500,Q:4}),g=node('Gain',{gain:0});chain(o,f,g,sfx);o.start();N.sq={s:o,F:[f],g}}
@@ -74,8 +75,14 @@ export function frame(dt,s){if(!ac)return;/* arrêt sur image : le son continu r
  to(N.grav.g.gain,rl*gr*.45*cl(v/14,0,1));to(N.shoe.g.gain,rl*(s.brake?.30:0)*cl(v/8,0,1),.04);to(N.scr.g.gain,on*(s.air?cl(s.scrape/14,0,1)*.62:0),.04);
  /* voitures : moteur et pneus, hauteur décalée par la vitesse relative */
  const C=(s.on?s.cars:[]).sort((a,b)=>a.dist-b.dist);eng.forEach((e,i)=>{const c=C[i];if(!c||c.dist>120){to(e.g.gain,0,.1);return}const dp=340/(340+cl(c.vr,-60,60)),f=(c.van?44:58)*(1+c.v/16)*dp;to(e.g.gain,.80*cl(1-c.dist/120,0,1)/(1+c.dist*.16),.05);to(e.p.pan,cl(c.pan,-1,1),.05);to(e.o.frequency,f*2,.04);to(e.o2.frequency,f,.04);to(e.t.playbackRate,(.7+c.v/20)*dp,.05);to(e.f.frequency,260+900*cl(1-c.dist/40,0,1),.08)});
+ public_(dt,on*(s.crowd||0),s);
  if(s.on)ambience(s.road,dt,v);/* tension : vitesse, combo, élan, adversaire au contact et arrivée en vue. La musique la suit avec un temps de retard */{const T=cl(.42*x+.34*(s.heat||0)+.22*(s.boost||0)+.10*(s.foe<14?1:0)+.18*(s.left<420&&!s.done?1:0)-(s.air?.6:0),0,1);heat+=(T-heat)*Math.min(1,dt*(T>heat?1.3:.6))}
  if(music&&s.on)sequence(s.road,heat,s);else nextT=ac.currentTime+.05}
+/* rumeur de loin, clameur, mains qui claquent et sifflets de près. ola monte après une victoire */
+let cT=0,wT=1;function public_(dt,k,s){const o=cl(.35+.65*Math.max(0,s.ola||0),0,1),e=.75+.25*Math.sin(s.t*2.3)*Math.sin(s.t*5.1);to(N.rum.g.gain,k*.20*o,.12);to(N.cla.g.gain,k*k*.085*o*e,.10);to(N.cla.F[0].frequency,950+260*Math.sin(s.t*1.3)+200*o,.1);if(k<.05)return;
+ if((cT-=dt)<0){cT=mix2(.07,.022,k*o);burst({f:1500+Math.random()*1500,q:1.6,d:.022,v:.10*k*k*o*jit(.8),pan:Math.random()*1.8-.9,wet:.25})}
+ if((wT-=dt)<0){wT=.9+Math.random()*2.4;if(k>.35){const p=Math.random()*1.6-.8;if(Math.random()<.45)tone({f:2100,f2:2900,d:.24,v:.020*k*o,pan:p,wet:.5});else if(/melezes|blanc/.test(s.road))for(let i=0;i<5;i++)tone({f:820*jit(.02),d:.16,v:.045*k*o,type:'triangle',pan:p,at:i*.15,wet:.3});else tone({f:300,f2:470,d:.38,a:.05,v:.05*k*o,type:'sawtooth',lp:1300,pan:p,wet:.5})}}}
+const mix2=(a,b,t)=>a+(b-a)*t;
 /* ---- musique : une boucle par route, plus dense quand la vitesse monte ---- */
 const SONG={melezes:{bpm:106,ch:[[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]],arp:[0,2,1,3,2,1,3,2]},lavandes:{bpm:120,ch:[[50,57,62,66],[57,61,64,69],[59,62,66,71],[55,59,62,67]],arp:[0,1,2,3,1,2,3,2]},lune:{bpm:92,ch:[[52,59,64,67],[48,55,60,64],[57,60,64,69],[59,63,66,71]],arp:[3,2,1,2,0,1,2,1]},corniche:{bpm:116,ch:[[55,59,62,66],[52,55,59,64],[48,55,60,64],[50,57,60,66]],arp:[0,1,3,2,1,3,2,1]},blanc:{bpm:98,ch:[[50,57,62,65],[46,53,58,65],[53,57,60,65],[48,55,60,67]],arp:[3,1,2,0,2,1,3,2]}};
 const hz=m=>440*2**((m-69)/12);
