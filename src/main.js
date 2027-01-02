@@ -14,7 +14,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('devale.'+k))??
 let camL=store.get('cam',matchMedia('(prefers-reduced-motion:reduce)').matches?0:2),calm=camL===0;rig.k=[0,.5,1][camL];
 const half=()=>R?.edge?R.edge-.5:5.2,edge=()=>R?.edge||6.1,tv=new T.Vector3,vel=new T.Vector3;
 
-/* ---- Les trois routes. look : couleurs en lumière linéaire (1 = blanc diffus) ---- */
+/* ---- Les cinq routes. look : couleurs en lumière linéaire (1 = blanc diffus) ---- */
 const ROADS=[
  {id:'melezes',ab:'Mélèzes',name:'Col des Mélèzes',sub:'Piste facile, épingles et chicanes',no:'D 117',seed:11,len:2700,rad:[33,105],pins:.30,chic:.26,slope:.1,peak:900,gh:1.30,sun:[-.34,.40,-.88],crag:1,wood:15000,woodAt:-.02,houses:['chalet','chalet','grange'],trees:['larch','larch','larch','larch','fir','aspen'],step:1.15,gap:-.10,tufts:['t_dry','t_dry','t_grass'],tuftC:[[.90,.86,.76],[1,1,1]],
   look:{zen:[.040,.135,.42],hor:[.52,.44,.42],sun:[2.6,1.85,1.1],light:[7.6,5.9,4.1],cloud:[1.55,1.05,.66],shade:[.20,.225,.265],bounce:[.30,.23,.13],cov:.60,fog:[.30,.37,.50],fogS:[.62,.46,.32],dens:.00046,ex:1.12,wet:.10,sky:['sky_dawn',.135,[.52,.52,.56],.0],gs:[-.012,.004,.017],gh:[.020,.006,-.012],gA:[.215,.172,.058],gB:[.100,.122,.034],gD:[.20,.145,.095],gR:[.92,.90,.88],gF:[.30,.165,.040],gH:[.165,.078,.034],snow:260,shaft:.05,mist:.62}},

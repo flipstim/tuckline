@@ -150,7 +150,7 @@ const EN={
  "Recherche de la version…":"Checking the version…",
  "Version indisponible hors connexion":"Version unavailable offline",
  "Avec three.js, ez-tree et la police Overpass.":"Made with three.js, ez-tree and the Overpass typeface.",
- "Trois cols, une planche, une course.":"Three passes, one board, one race."};
+ "Cinq routes, une planche, une course.":"Five roads, one board, one race."};
 const ES={
  "% virages":"% curvas",
  "Corniche":"Cornisa",
@@ -302,7 +302,7 @@ const ES={
  "Recherche de la version…":"Buscando la versión…",
  "Version indisponible hors connexion":"Versión no disponible sin conexión",
  "Avec three.js, ez-tree et la police Overpass.":"Hecho con three.js, ez-tree y la tipografía Overpass.",
- "Trois cols, une planche, une course.":"Tres puertos, una tabla, una carrera."};
+ "Cinq routes, une planche, une course.":"Cinco rutas, una tabla, una carrera."};
 const EU={
  "% virages":"% bihurgune",
  "Corniche":"Itsaslabarra",
@@ -454,7 +454,7 @@ const EU={
  "Recherche de la version…":"Bertsioa bilatzen…",
  "Version indisponible hors connexion":"Bertsioa ez dago eskuragarri konexiorik gabe",
  "Avec three.js, ez-tree et la police Overpass.":"three.js, ez-tree eta Overpass letra-tipoarekin egina.",
- "Trois cols, une planche, une course.":"Hiru mendate, ohol bat, lasterketa bat."};
+ "Cinq routes, une planche, une course.":"Bost bide, ohol bat, lasterketa bat."};
 /* langues proposées, chacune écrite dans sa propre langue */
 export const LANGS=[['fr','Français'],['es','Español'],['en','English'],['eu','Euskara']];
 const ALL={en:EN,es:ES,eu:EU};
