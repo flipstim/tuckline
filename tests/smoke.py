@@ -5,12 +5,14 @@
 """Start a race on every road in a headless browser, and fail if the game breaks.
 
 Each race has to begin, move and draw a picture without raising a JavaScript error.
+A record then has to come back as a ghost, with gaps and a medal.
 The roads come from the menu, so a new one is tested with no change here.
 """
 
 import functools
 import http.server
 import pathlib
+import re
 import sys
 import threading
 import time
@@ -59,6 +61,19 @@ CONTRAST = """() => {
   for (let i = 0; i < pixels.length; i += 4) light.push((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3);
   const mean = light.reduce((a, b) => a + b) / light.length;
   return Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / light.length);
+}"""
+
+# Ride the whole road in jumps, so that a full race takes seconds. Stops halfway when asked to.
+# Returns whether a ghost was there, the last gap shown and the medal line of the finish screen.
+RACE = """(halfway) => {
+  const game = devale.G, end = devale.trk.len, text = id => document.getElementById(id).textContent;
+  for (let i = 0; i < 60 * 30 && game.cd > 0; i++) devale.step(1 / 60);
+  for (let s = 20; s < end * (halfway ? 0.6 : 1) + 30 && !game.done; s += 20) {
+    game.s = s; game.d = 0; game.v = 10;
+    for (let i = 0; i < 12 && !game.done; i++) devale.step(1 / 60);
+  }
+  devale.draw(0.016);
+  return [Boolean(game.gs), text('split'), text('med')];
 }"""
 
 
@@ -119,6 +134,29 @@ def ride(page, errors, index):
     return name, contrast
 
 
+def replay(page, errors):
+    """Set a record, then check that the next race brings its ghost and shows the gaps."""
+    page.click("#go")
+    ghost, gap, medal = page.evaluate(RACE, False)
+    if ghost or gap:
+        raise Failure("Replay: a first race has nothing to be compared with")
+    if not medal:
+        raise Failure("Replay: the finish screen says nothing about medals")
+    page.click("#e2")
+    for wanted in (True, False):
+        page.click("#go")
+        ghost, gap, _ = page.evaluate(RACE, True)
+        if ghost != wanted:
+            raise Failure(f"Replay: ghost {'missing' if wanted else 'shown although turned off'}")
+        if not re.fullmatch(r"[+−]\d+[.,]\d\d", gap):
+            raise Failure(f"Replay: no gap at the checkpoint ({gap!r})")
+        page.keyboard.press("Escape")
+        page.click("#quit")
+        page.evaluate("document.getElementById('ghob').click()")
+    if errors:
+        raise Failure(f"Replay: {errors[0]}")
+
+
 def main():
     errors = []
     server = serve()
@@ -156,6 +194,8 @@ def main():
                     f"ok  {name} ({time.monotonic() - start:.0f} s, contrast {contrast:.0f})",
                     flush=True,
                 )
+            replay(page, errors)
+            print("ok  ghost, gaps and medals", flush=True)
             browser.close()
     except (Failure, Error) as failure:
         print(f"FAILED  {failure}", file=sys.stderr)
