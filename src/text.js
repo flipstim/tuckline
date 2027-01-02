@@ -1,5 +1,14 @@
 /* Textes du jeu. Le français est la clé ; pour corriger une traduction, change la valeur en face. % est remplacé à l'affichage. */
 const EN={
+ "Fantôme : oui":"Ghost: on",
+ "Fantôme : non":"Ghost: off",
+ "Médaille : bronze":"Bronze medal",
+ "Médaille : argent":"Silver medal",
+ "Médaille : or":"Gold medal",
+ "Pas encore de médaille":"No medal yet",
+ "Encore % s pour : bronze":"% s off bronze",
+ "Encore % s pour : argent":"% s off silver",
+ "Encore % s pour : or":"% s off gold",
  "% virages":"% bends",
  "Corniche":"Coast",
  "La Corniche":"The Corniche",
@@ -152,6 +161,15 @@ const EN={
  "Avec three.js, ez-tree et la police Overpass.":"Made with three.js, ez-tree and the Overpass typeface.",
  "Cinq routes, une planche, une course.":"Five roads, one board, one race."};
 const ES={
+ "Fantôme : oui":"Fantasma: sí",
+ "Fantôme : non":"Fantasma: no",
+ "Médaille : bronze":"Medalla de bronce",
+ "Médaille : argent":"Medalla de plata",
+ "Médaille : or":"Medalla de oro",
+ "Pas encore de médaille":"Aún sin medalla",
+ "Encore % s pour : bronze":"A % s del bronce",
+ "Encore % s pour : argent":"A % s de la plata",
+ "Encore % s pour : or":"A % s del oro",
  "% virages":"% curvas",
  "Corniche":"Cornisa",
  "La Corniche":"La Cornisa",
@@ -304,6 +322,15 @@ const ES={
  "Avec three.js, ez-tree et la police Overpass.":"Hecho con three.js, ez-tree y la tipografía Overpass.",
  "Cinq routes, une planche, une course.":"Cinco rutas, una tabla, una carrera."};
 const EU={
+ "Fantôme : oui":"Mamua: bai",
+ "Fantôme : non":"Mamua: ez",
+ "Médaille : bronze":"Brontzezko domina",
+ "Médaille : argent":"Zilarrezko domina",
+ "Médaille : or":"Urrezko domina",
+ "Pas encore de médaille":"Oraindik dominarik ez",
+ "Encore % s pour : bronze":"Brontzetik % s-ra",
+ "Encore % s pour : argent":"Zilarretik % s-ra",
+ "Encore % s pour : or":"Urretik % s-ra",
  "% virages":"% bihurgune",
  "Corniche":"Itsaslabarra",
  "La Corniche":"Itsaslabarreko bidea",
