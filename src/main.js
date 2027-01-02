@@ -6,6 +6,7 @@ import {tr,setLang,getLang,LANGS,guess} from './text.js';
 import {governor} from './quality.js';
 import {rig,time,combo,vary,impact} from './feel.js';
 import {clamp,mix,smooth,rng,makeTrack,bends,ST,PRE} from './track.js';
+import {offline} from './offline.js';
 import {school,Lesson,KEYS} from './ecole.js';
 import {Recorder,Replay,gates,medal,target,medalIcon,MEDALS,veil} from './ghost.js';
 const {scene,cam}=gfx;
@@ -304,6 +305,8 @@ $('lang').onclick=e=>{const l=e.target.closest('button')?.dataset.l;if(!l||l===g
 /* ---- À propos : la version vient de la dernière publiée sur GitHub, gardée six heures en mémoire ---- */
 let rel=store.get('version',null),relS='';
 function about(){const m=document.querySelector('meta[name=apercu]')?.content,v=rel?.v||m;$('ver').textContent=v?tr('Version %',v):relS?tr('Version indisponible hors connexion'):tr('Recherche de la version…')}
+/* copie hors connexion : prête, ou nouvelle version à prendre depuis le menu */
+const keepCopy=()=>offline({ready(){$('hl').hidden=false},update(go){const b=$('maj');b.hidden=false;b.onclick=()=>{b.disabled=true;go()}}});
 async function version(){if(rel&&Date.now()-rel.at<216e5)return;try{const r=await fetch('https://api.github.com/repos/flipstim/tuckline/releases/latest',{headers:{accept:'application/vnd.github+json'},signal:AbortSignal.timeout(6000)});if(!r.ok)throw 0;const v=String((await r.json()).tag_name||'').replace(/^v/,'');if(!/^\d+\.\d+/.test(v))throw 0;rel={v,at:Date.now()};store.set('version',rel)}catch{relS='non'}about()}
 $('abt').onclick=()=>{opts(false);$('about').showModal();about();version()};$('abx').onclick=()=>$('about').close();$('about').onclick=e=>{if(e.target===$('about'))$('about').close()};$('about').addEventListener('close',()=>$('cog').focus());
 $('qual').onclick=()=>{tier=tier==='haute'?'legere':'haute';store.set('tier',tier);gfx.init(tier);build(R);labels()};
@@ -335,6 +338,6 @@ const step1=p=>{bar.set(p);return new Promise(r=>setTimeout(r,60))};
 (async()=>{
  try{await gfx.load(p=>bar.set(p*.78));await step1(.80);gfx.init(tier);await step1(.84);
   duo=WHO.map(w=>{const r=new gfx.Rider(w.kind);gfx.moving(r.g);return r});cast();gfx.init(tier);cars=Array.from({length:7},(_,i)=>({o:gfx.makeCar(i),s:0,d:0,v:0,on:false}));cars.push({o:gfx.makePlow(),plow:1,s:0,d:0,v:0,on:false});cars.forEach(c=>{c.o.visible=false;gfx.moving(c.o)});
-  await step1(.88);build(ROADS[sel]);reset();labels();roads();await step1(.96);draw(.016);await step1(1);await new Promise(r=>setTimeout(r,250));setMode('menu');offer();requestAnimationFrame(loop);
+  await step1(.88);build(ROADS[sel]);reset();labels();roads();await step1(.96);draw(.016);await step1(1);await new Promise(r=>setTimeout(r,250));setMode('menu');offer();keepCopy();requestAnimationFrame(loop);
   /* fondu une fois le jeu fluide derrière l'image */await new Promise(r=>setTimeout(r,150));$('load').classList.add('off');setTimeout(()=>{$('load').hidden=true;bar.on=false;clearInterval(tipT)},calm?0:1150)
  }catch(e){console.error(e);fail(tr('Le jeu n’a pas pu démarrer. Il a besoin de WebGL 2 et d’une connexion pour charger ses décors. Recharge la page pour réessayer.'))}})();
