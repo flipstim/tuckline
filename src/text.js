@@ -1,5 +1,7 @@
 /* Textes du jeu. Le français est la clé ; pour corriger une traduction, change la valeur en face. % est remplacé à l'affichage. */
 const EN={
+ "Nouvelle version : recharger":"New version: reload",
+ "Jouable hors connexion":"Ready to play offline",
  "Première descente":"First run",
  "Tourne pour suivre la route, à droite puis à gauche":"Steer left and right to follow the road",
  "Ligne droite : reste accroupi pour prendre de la vitesse":"Straight ahead: hold the tuck to gain speed",
@@ -185,6 +187,8 @@ const EN={
  "Avec three.js, ez-tree et la police Overpass.":"Made with three.js, ez-tree and the Overpass typeface.",
  "Cinq routes, une planche, une course.":"Five roads, one board, one race."};
 const ES={
+ "Nouvelle version : recharger":"Nueva versión: recargar",
+ "Jouable hors connexion":"Listo para jugar sin conexión",
  "Première descente":"Primera bajada",
  "Tourne pour suivre la route, à droite puis à gauche":"Gira a izquierda y derecha para seguir la carretera",
  "Ligne droite : reste accroupi pour prendre de la vitesse":"Recta: mantente agachado para ganar velocidad",
@@ -370,6 +374,8 @@ const ES={
  "Avec three.js, ez-tree et la police Overpass.":"Hecho con three.js, ez-tree y la tipografía Overpass.",
  "Cinq routes, une planche, une course.":"Cinco rutas, una tabla, una carrera."};
 const EU={
+ "Nouvelle version : recharger":"Bertsio berria: kargatu berriro",
+ "Jouable hors connexion":"Konexiorik gabe jokatzeko prest",
  "Première descente":"Lehen jaitsiera",
  "Tourne pour suivre la route, à droite puis à gauche":"Biratu ezker-eskuin errepideari jarraitzeko",
  "Ligne droite : reste accroupi pour prendre de la vitesse":"Zuzengunea: egon makurtuta abiadura hartzeko",

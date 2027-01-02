@@ -1,0 +1,3 @@
+# Response headers set by Cloudflare. Browsers must always ask for the current sw.js, or they would never see a release.
+/sw.js
+  Cache-Control: no-cache

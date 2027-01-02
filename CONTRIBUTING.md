@@ -32,6 +32,9 @@ See `git help commit`:
 ## How to Contribute
 
 - Fork this repository, develop, and test your changes
+- After a change under `src/`, run `make precache`: it lists the game's files for
+  offline play, and players only get a new version when that list changes. The
+  `prek` hook does it for you
 - Remember to sign off your commits as described above
 - Submit a pull request
 
