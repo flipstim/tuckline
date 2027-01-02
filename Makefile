@@ -66,3 +66,18 @@ lint: ## Run the prek hooks on all files
 serve: ## Serve the game on http://localhost:8000 (override with PORT=<port>)
 	@echo -e "$(INFO)$(INFO_COLOR)[Serve] http://localhost:$(PORT) (Ctrl-C to stop) $(NO_COLOR)"
 	@python3 -m http.server $(PORT) --bind 127.0.0.1 --directory $(DIR)/src
+
+# Python environment for the tests, rebuilt when tests/requirements.txt changes
+VENV = $(DIR)/.venv
+
+$(VENV)/.installed: tests/requirements.txt
+	@echo -e "$(INFO)$(INFO_COLOR)[Test] Installing the headless browser $(NO_COLOR)"
+	@python3 -m venv $(VENV)
+	@$(VENV)/bin/pip install --quiet --requirement tests/requirements.txt
+	@$(VENV)/bin/playwright install chromium
+	@touch $@
+
+.PHONY: test
+test: $(VENV)/.installed ## Start a race on every road in a headless browser
+	@echo -e "$(INFO)$(INFO_COLOR)[Test] Racing on every road $(NO_COLOR)"
+	@$(VENV)/bin/python tests/smoke.py
