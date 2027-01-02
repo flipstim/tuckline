@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (C) Nicolas Lamirault <nicolas.lamirault@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+"""Start a race on every road in a headless browser, and fail if the game breaks.
+
+Each race has to begin, move and draw a picture without raising a JavaScript error.
+The roads come from the menu, so a new one is tested with no change here.
+"""
+
+import functools
+import http.server
+import pathlib
+import sys
+import threading
+import time
+
+from playwright.sync_api import Error, sync_playwright
+
+SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
+
+# Software rendering is slow on a CI runner: these limits only catch a game that is stuck.
+LOAD_TIMEOUT = 240
+RACE_TIMEOUT = 240
+# Metres to ride before looking at the picture, and frames to let the game draw by itself after that.
+DISTANCE = 15
+FRAMES = 4
+
+# Chromium draws WebGL on the processor, since runners have no graphics card.
+BROWSER_ARGS = [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+]
+
+# The light quality level, whatever the size of the window.
+SETTINGS = "localStorage.setItem('devale.tier', JSON.stringify('legere'))"
+
+# Play the countdown and the first metres without drawing them, which would take minutes here,
+# then count the frames that the game's own loop draws.
+ADVANCE = """([distance, frames]) => {
+  for (let i = 0; i < 60 * 30 && devale.G.s < distance; i++) devale.step(1 / 60);
+  window.drawnFrames = 0;
+  const count = () => { if (++window.drawnFrames < frames) requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  return devale.G.s;
+}"""
+
+# Draw a frame and read it back at once, before the browser clears the canvas.
+# Returns the spread of brightness: a blank picture, of any colour, gives zero.
+CONTRAST = """() => {
+  const size = 64, copy = document.createElement('canvas');
+  copy.width = copy.height = size;
+  const context = copy.getContext('2d');
+  devale.draw(0.016);
+  context.drawImage(document.getElementById('c'), 0, 0, size, size);
+  const pixels = context.getImageData(0, 0, size, size).data, light = [];
+  for (let i = 0; i < pixels.length; i += 4) light.push((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3);
+  const mean = light.reduce((a, b) => a + b) / light.length;
+  return Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / light.length);
+}"""
+
+
+class Failure(Exception):
+    """The game did not do what the test expects."""
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def serve():
+    handler = functools.partial(QuietHandler, directory=str(SRC))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def wait(page, errors, condition, timeout, what):
+    """Wait for a JavaScript condition, and stop at the first error instead of at the time limit."""
+    end = time.monotonic() + timeout
+    while True:
+        if errors:
+            raise Failure(f"{what}: {errors[0]}")
+        if page.evaluate(condition):
+            return
+        if time.monotonic() > end:
+            raise Failure(f"{what}: nothing after {timeout} s")
+        page.wait_for_timeout(200)
+
+
+def ride(page, errors, index):
+    card = page.locator(f'#roads [data-i="{index}"]')
+    name = card.locator("i").first.inner_text()
+    if card.get_attribute("aria-pressed") != "true":
+        card.click()
+    wait(
+        page,
+        errors,
+        f"document.querySelector('#roads [data-i=\"{index}\"]').ariaPressed === 'true'"
+        " && document.getElementById('wait').hidden",
+        LOAD_TIMEOUT,
+        f"{name}, loading",
+    )
+    page.click("#go")
+    distance = page.evaluate(ADVANCE, [DISTANCE, FRAMES])
+    if distance < DISTANCE:
+        raise Failure(f"{name}: the rider does not move ({distance:.1f} m)")
+    wait(page, errors, f"window.drawnFrames >= {FRAMES}", RACE_TIMEOUT, f"{name}, racing")
+    contrast = page.evaluate(CONTRAST)
+    if contrast < 5:
+        raise Failure(f"{name}: the picture is blank (contrast {contrast:.1f})")
+    page.keyboard.press("Escape")
+    page.click("#quit")
+    if errors:
+        raise Failure(f"{name}: {errors[0]}")
+    return name, contrast
+
+
+def main():
+    errors = []
+    server = serve()
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(args=BROWSER_ARGS)
+            page = browser.new_page(viewport={"width": 400, "height": 250})
+            page.set_default_timeout(LOAD_TIMEOUT * 1000)
+            page.add_init_script(SETTINGS)
+            page.on("pageerror", lambda error: errors.append(f"{error.message}\n{error.stack or ''}"))
+            page.on(
+                "console",
+                lambda message: errors.append(f"console: {message.text} ({message.location.get('url', '')})")
+                if message.type == "error"
+                else None,
+            )
+            start = time.monotonic()
+            page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
+            wait(
+                page,
+                errors,
+                "document.getElementById('load').hidden",
+                LOAD_TIMEOUT,
+                "Loading the game",
+            )
+            print(f"ok  game loaded in {time.monotonic() - start:.0f} s", flush=True)
+
+            roads = page.locator("#roads [data-i]").count()
+            if not roads:
+                raise Failure("The menu shows no road")
+            for index in range(roads):
+                start = time.monotonic()
+                name, contrast = ride(page, errors, index)
+                print(
+                    f"ok  {name} ({time.monotonic() - start:.0f} s, contrast {contrast:.0f})",
+                    flush=True,
+                )
+            browser.close()
+    except (Failure, Error) as failure:
+        print(f"FAILED  {failure}", file=sys.stderr)
+        return 1
+    finally:
+        server.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

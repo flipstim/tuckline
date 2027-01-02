@@ -28,3 +28,7 @@ tuckline-*/
 # Cloudflare Wrangler
 .wrangler/
 node_modules/
+
+# Test environment
+.venv/
+__pycache__/
